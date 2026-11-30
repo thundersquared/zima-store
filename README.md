@@ -51,7 +51,7 @@ source definition.
 - CUPS: bridge-mode print server on TCP 631 with the Pantum Linux driver,
   amd64 only.
 - qBittorrent VPN: LinuxServer qBittorrent inside a Gluetun VPN client
-  (Windscribe by default), web UI on TCP 8090 and a VPN HTTP proxy on TCP 8888.
+  (any provider Gluetun supports), web UI on TCP 8090 and a VPN HTTP proxy on TCP 8888.
 - Prowlarr: bridge-mode indexer manager on TCP 9696 that syncs indexers to
   Sonarr and Radarr.
 - Sonarr: bridge-mode TV series manager on TCP 8989, importing into
@@ -239,11 +239,12 @@ qBittorrent starts only after Gluetun's health check passes. Gluetun keeps
 `NET_ADMIN` and `/dev/net/tun` for the tunnel and firewall, `NET_RAW` for
 its ICMP health check, and `CHOWN`, `DAC_OVERRIDE`, and `SETUID`, which its
 OpenVPN mode needs to write its config and drop OpenVPN to a non-root user.
-The defaults target Windscribe over WireGuard; credentials come from
-Windscribe's config generator and are stored in the app's environment, so
-treat ZimaOS app settings and backups as sensitive. Gluetun recreated on its
+No provider is preset: `VPN_SERVICE_PROVIDER` is empty, so the VPN, and with
+it qBittorrent, stays down until the user picks a provider and fills its
+WireGuard or OpenVPN credentials. Credentials are stored in the app's
+environment, so treat ZimaOS app settings and backups as sensitive. Gluetun recreated on its
 own leaves qBittorrent without a network until the app restarts. Without
-Windscribe port forwarding, no inbound peer port is open.
+provider port forwarding, no inbound peer port is open.
 
 Gluetun also runs an HTTP proxy on TCP 8888 that exits through the VPN, so
 Prowlarr indexer searches can avoid ISP DNS and site blocks too. Prowlarr only

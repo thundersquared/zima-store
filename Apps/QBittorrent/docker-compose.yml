@@ -5,13 +5,14 @@ services:
     image: qmcgaw/gluetun:v3.41.3@sha256:fa19cc76b2af13d57a8d3dc3066f2ada061b1c761b8aecf989b3877c0486e027
     environment:
       TZ: $TZ
-      VPN_SERVICE_PROVIDER: windscribe
+      VPN_SERVICE_PROVIDER: ""
       VPN_TYPE: wireguard
       WIREGUARD_PRIVATE_KEY: ""
       WIREGUARD_ADDRESSES: ""
       WIREGUARD_PRESHARED_KEY: ""
       OPENVPN_USER: ""
       OPENVPN_PASSWORD: ""
+      SERVER_COUNTRIES: ""
       SERVER_REGIONS: ""
       FIREWALL_VPN_INPUT_PORTS: ""
       HTTPPROXY: "on"
@@ -49,34 +50,37 @@ services:
             en_US: Timezone used by Gluetun logs. Defaults to the host's system timezone.
         - container: VPN_SERVICE_PROVIDER
           description:
-            en_US: VPN provider Gluetun connects to. Defaults to windscribe; any provider Gluetun supports works with that provider's variables.
+            en_US: Required. Your VPN provider as Gluetun names it, for example mullvad, protonvpn, nordvpn, surfshark, airvpn, ivpn, windscribe, or custom for any other WireGuard or OpenVPN server. The Gluetun wiki page for your provider lists its exact name and extra variables. Left empty with WireGuard, the VPN does not start and qBittorrent stays stopped; left empty with OpenVPN, Gluetun falls back to Private Internet Access.
         - container: VPN_TYPE
           description:
             en_US: wireguard (default) or openvpn. Fill in the matching credentials below; the other set stays empty.
         - container: WIREGUARD_PRIVATE_KEY
           description:
-            en_US: 'WireGuard only. PrivateKey from a config generated at windscribe.com/getconfig/wireguard. Secret: anyone with it can use your Windscribe account.'
+            en_US: 'WireGuard only. PrivateKey from the WireGuard config your provider generates. Secret: anyone with it can use your VPN account.'
         - container: WIREGUARD_ADDRESSES
           description:
-            en_US: WireGuard only. Address from the same Windscribe WireGuard config, for example 100.64.12.34/32.
+            en_US: WireGuard only. Address from the same WireGuard config, for example 10.64.12.34/32. Some providers need it, others derive it; see your provider's Gluetun wiki page.
         - container: WIREGUARD_PRESHARED_KEY
           description:
-            en_US: WireGuard only, required for Windscribe. PresharedKey from the same Windscribe WireGuard config.
+            en_US: WireGuard only, when your provider uses one (Windscribe and AirVPN do). PresharedKey from the same WireGuard config.
         - container: OPENVPN_USER
           description:
-            en_US: OpenVPN only. Username from a config generated at windscribe.com/getconfig/openvpn, not your account login.
+            en_US: OpenVPN only. OpenVPN or service username from your provider; for many providers this differs from the account login.
         - container: OPENVPN_PASSWORD
           description:
-            en_US: OpenVPN only. Password from the same Windscribe OpenVPN config, not your account password.
+            en_US: OpenVPN only. OpenVPN or service password matching OPENVPN_USER.
+        - container: SERVER_COUNTRIES
+          description:
+            en_US: Optional comma-separated server countries, for example Netherlands,Switzerland. Empty lets Gluetun pick any server of your provider.
         - container: SERVER_REGIONS
           description:
-            en_US: Optional comma-separated Windscribe regions, for example Netherlands,Switzerland. Required for Build a Plan subscriptions, which only reach the regions you bought.
+            en_US: Optional comma-separated server regions, for providers that group servers by region (Windscribe, for example). Leave empty when your provider uses countries.
         - container: FIREWALL_VPN_INPUT_PORTS
           description:
-            en_US: Optional port Windscribe forwards to you (ephemeral or static IP port forwarding). Set the same port as the qBittorrent listening port. Empty keeps every inbound VPN port closed.
+            en_US: Optional port your provider forwards to you, for providers with manual port forwarding. Set the same port as the qBittorrent listening port. Empty keeps every inbound VPN port closed.
         - container: HTTPPROXY
           description:
-            en_US: Runs an HTTP proxy on port 8888 that sends traffic through the VPN, so Prowlarr can reach indexers through Windscribe. Set to off to disable it.
+            en_US: Runs an HTTP proxy on port 8888 that sends traffic through the VPN, so Prowlarr can reach indexers through the VPN. Set to off to disable it.
         - container: HTTPPROXY_USER
           description:
             en_US: Username required by the HTTP proxy. Empty disables proxy authentication, so anyone on the LAN can use your VPN.
@@ -161,11 +165,12 @@ x-casaos:
   title:
     en_US: qBittorrent VPN
   tagline:
-    en_US: Torrent client that only reaches the Internet through Windscribe
+    en_US: Torrent client that only reaches the Internet through your VPN
   description:
     en_US: >-
       LinuxServer qBittorrent sharing the network of a Gluetun VPN client,
-      preconfigured for Windscribe over WireGuard. qBittorrent has no network
+      which supports most commercial VPN providers over WireGuard or OpenVPN,
+      plus any custom server. qBittorrent has no network
       of its own: every peer, tracker, and DNS request leaves through the
       tunnel, and Gluetun's firewall blocks all traffic when the tunnel is
       down, so nothing leaks over the ISP connection. The web interface is on
@@ -179,12 +184,15 @@ x-casaos:
   tips:
     before_install:
       en_US: >-
-        Generate a WireGuard config at windscribe.com/getconfig/wireguard (a
-        Windscribe Pro or Build a Plan feature) and copy its PrivateKey,
-        Address, and PresharedKey into WIREGUARD_PRIVATE_KEY,
-        WIREGUARD_ADDRESSES, and WIREGUARD_PRESHARED_KEY. To use OpenVPN
-        instead, set VPN_TYPE to openvpn and copy the username and password
-        from windscribe.com/getconfig/openvpn. qBittorrent waits until
+        Set VPN_SERVICE_PROVIDER to your provider and follow its page in the
+        Gluetun wiki (linked under docs) for the values it needs. For
+        WireGuard, copy PrivateKey, Address, and, when present, PresharedKey
+        from a config your provider generates into WIREGUARD_PRIVATE_KEY,
+        WIREGUARD_ADDRESSES, and WIREGUARD_PRESHARED_KEY. For OpenVPN, set
+        VPN_TYPE to openvpn and fill OPENVPN_USER and OPENVPN_PASSWORD.
+        Optionally pick servers with SERVER_COUNTRIES or SERVER_REGIONS.
+        Providers or settings this app does not list can be added as extra
+        Gluetun environment variables. qBittorrent waits until
         Gluetun's health check passes, so wrong credentials leave it stopped;
         check the gluetun container logs for the public IP it reports. Create
         /DATA/Media/Downloads and chown it and /DATA/AppData/qbittorrent to
@@ -193,7 +201,7 @@ x-casaos:
         password, and set Default Save Path to /DATA/Media/Downloads under
         Options, Downloads. Set HTTPPROXY_USER and HTTPPROXY_PASSWORD before
         installing, or anyone on the LAN can browse through your VPN on port
-        8888. Without Windscribe port forwarding, peers cannot connect in, so
+        8888. Without VPN port forwarding, peers cannot connect in, so
         downloads work but seeding is slower; with it, put the forwarded port
         in FIREWALL_VPN_INPUT_PORTS and in qBittorrent's listening port. If
         the gluetun container is recreated, restart the whole app so
@@ -211,4 +219,4 @@ x-casaos:
   website: https://www.qbittorrent.org/
   repo: https://github.com/linuxserver/docker-qbittorrent
   support: https://discourse.linuxserver.io/
-  docs: https://github.com/qdm12/gluetun-wiki/blob/main/setup/providers/windscribe.md
+  docs: https://github.com/qdm12/gluetun-wiki/tree/main/setup/providers

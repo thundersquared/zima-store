@@ -65,7 +65,7 @@ x-casaos:
       LinuxServer Prowlarr in bridge mode on HTTP port 9696. Indexers are
       added once in Prowlarr and synced to Sonarr and Radarr. Indexer
       requests can go through the HTTP proxy of qBittorrent VPN, so searches
-      leave through Windscribe instead of the ISP connection and avoid ISP
+      leave through the VPN instead of the ISP connection and avoid ISP
       DNS or site blocks. host.docker.internal resolves to the ZimaOS host,
       so the other apps are reached by their published ports without
       hard-coding the LAN address. It stores no media.
