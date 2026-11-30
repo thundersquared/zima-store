@@ -1,0 +1,96 @@
+name: thundersquared-seerr
+services:
+  seerr:
+    # renovate: datasource=docker depName=ghcr.io/seerr-team/seerr
+    image: ghcr.io/seerr-team/seerr:v3.5.2@sha256:aadee014b40e28cf9aa4928bc9d1183a6eb08f8c44d543cddc9efdcb16549be2
+    user: $PUID:$PGID
+    init: true
+    environment:
+      TZ: $TZ
+      LOG_LEVEL: info
+    ports:
+      - target: 5055
+        published: "5055"
+        protocol: tcp
+    volumes:
+      - type: bind
+        source: /DATA/AppData/seerr/config
+        target: /app/config
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    network_mode: bridge
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:5055/api/v1/settings/public || exit 1"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 20s
+    x-casaos:
+      envs:
+        - container: TZ
+          description:
+            en_US: Timezone used by Seerr. Defaults to the host's system timezone.
+        - container: LOG_LEVEL
+          description:
+            en_US: Seerr log level, one of debug, info, warn, or error.
+      ports:
+        - container: "5055"
+          description:
+            en_US: Seerr web interface where users browse and request movies and shows.
+      volumes:
+        - container: /app/config
+          description:
+            en_US: Persistent Seerr database, settings, and the API keys of Jellyfin, Sonarr, and Radarr. Must be writable by PUID and PGID.
+
+x-casaos:
+  id: com.thundersquared.seerr
+  main: seerr
+  index: /
+  port_map: "5055"
+  scheme: http
+  icon: https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/seerr.svg
+  title:
+    en_US: Seerr
+  tagline:
+    en_US: Request movies and shows, then watch them on Jellyfin
+  description:
+    en_US: >-
+      Seerr, the successor of Jellyseerr and Overseerr, in bridge mode on
+      HTTP port 5055, running as PUID and PGID with every Linux capability
+      dropped. Users sign in with their Jellyfin accounts and request movies
+      and series; Seerr sends requests to Radarr and Sonarr and shows what is
+      already available in Jellyfin. host.docker.internal resolves to the
+      ZimaOS host, so Jellyfin, Sonarr, and Radarr are reached by their
+      published ports without hard-coding the LAN address.
+  tips:
+    before_install:
+      en_US: >-
+        Create /DATA/AppData/seerr/config and chown it to 1000:1000 on the
+        host before installing; Seerr runs as that user and cannot fix
+        ownership itself. In the setup wizard choose Jellyfin with URL
+        http://host.docker.internal:8097 and sign in with a Jellyfin admin
+        account, then sync the Movies and TV libraries. Add Radarr
+        (host.docker.internal, port 7878, root folder /DATA/Media/Movies) and
+        Sonarr (host.docker.internal, port 8989, root folder /DATA/Media/TV)
+        with their API keys and mark each as the default server. Keep port
+        5055 on a trusted LAN or behind an authenticated reverse proxy.
+  author: thundersquared
+  developer: Seerr
+  category: Media
+  architectures:
+    - amd64
+    - arm64
+  version_prefix: "v"
+  version: "3.5.2"
+  update_at: "2026-11-30"
+  release_notes:
+    en_US: Pinned ghcr.io/seerr-team/seerr:v3.5.2 at sha256:aadee014b40e.
+  website: https://seerr.dev/
+  repo: https://github.com/seerr-team/seerr
+  support: https://github.com/seerr-team/seerr/issues
+  docs: https://docs.seerr.dev/

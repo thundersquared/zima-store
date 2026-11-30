@@ -50,6 +50,18 @@ source definition.
   folder on `/DATA/Media/Scans`.
 - CUPS: bridge-mode print server on TCP 631 with the Pantum Linux driver,
   amd64 only.
+- qBittorrent VPN: LinuxServer qBittorrent inside a Gluetun VPN client
+  (Windscribe by default), web UI on TCP 8090 and a VPN HTTP proxy on TCP 8888.
+- Prowlarr: bridge-mode indexer manager on TCP 9696 that syncs indexers to
+  Sonarr and Radarr.
+- Sonarr: bridge-mode TV series manager on TCP 8989, importing into
+  `/DATA/Media/TV`.
+- Radarr: bridge-mode movie manager on TCP 7878, importing into
+  `/DATA/Media/Movies`.
+- Bazarr: bridge-mode subtitle manager on TCP 6767 for the Sonarr and Radarr
+  libraries.
+- Seerr: rootless bridge-mode request portal on TCP 5055 backed by Jellyfin,
+  Sonarr, and Radarr.
 
 Every app image uses a pinned manifest-list digest and, where upstream
 publishes one, an explicit version tag. Both
@@ -188,6 +200,69 @@ left alone. To import scans automatically, create
 `/DATA/Media/Scans/<organization-id>` owned by `PUID:PGID` and point the
 scanservjs scans volume at it. Papra deletes files there after import, so they
 also disappear from the scanservjs file list.
+
+## Media Automation
+
+qBittorrent VPN, Prowlarr, Sonarr, Radarr, Bazarr, and Seerr form one
+pipeline that ends in Jellyfin: Seerr takes requests, Sonarr and Radarr search
+the indexers Prowlarr syncs to them, qBittorrent downloads through the VPN, and
+Sonarr and Radarr import finished files into the Jellyfin library. Each is a
+separate app, so each gets its own tile, version, and update. They talk to
+each other through their published ports at `host.docker.internal`, which
+every app except qBittorrent maps to the ZimaOS host, so no LAN address is
+hard-coded. The app tips list the exact host, port, and path for every
+connection.
+
+All media apps share one layout, mounted at the same path inside every
+container, so no remote path mappings are needed:
+
+- `/DATA/Media/Downloads`: qBittorrent downloads, with `tv-sonarr` and
+  `radarr` category subfolders.
+- `/DATA/Media/TV` and `/DATA/Media/Movies`: Sonarr and Radarr root folders;
+  add these two, not `/DATA/Media`, as Jellyfin libraries.
+
+Sonarr and Radarr mount `/DATA/Media` as one bind mount so imports are
+hardlinks: a finished torrent keeps seeding from Downloads while Jellyfin
+reads the same data blocks from the library, without a copy. Hardlinks need
+Downloads, TV, and Movies on the same filesystem. Every LinuxServer app and
+Seerr run as `PUID:PGID` (1000:1000 by default), and those directories plus
+each app's `/DATA/AppData` directory must be owned by those IDs. Sonarr,
+Radarr, and Bazarr can write anywhere in `/DATA/Media`, including the
+Documents and Scans folders of other apps; qBittorrent sees only Downloads.
+
+qBittorrent shares the network namespace of a Gluetun container
+(`network_mode: service:gluetun`), so it has no interface besides the VPN
+tunnel. Gluetun's firewall drops everything outside the tunnel, which makes it
+a kill switch: when the VPN is down, torrents stop instead of falling back to
+the ISP connection, and DNS goes over DNS-over-TLS through the tunnel.
+qBittorrent starts only after Gluetun's health check passes. Gluetun keeps
+`NET_ADMIN` and `/dev/net/tun` for the tunnel and firewall, `NET_RAW` for
+its ICMP health check, and `CHOWN`, `DAC_OVERRIDE`, and `SETUID`, which its
+OpenVPN mode needs to write its config and drop OpenVPN to a non-root user.
+The defaults target Windscribe over WireGuard; credentials come from
+Windscribe's config generator and are stored in the app's environment, so
+treat ZimaOS app settings and backups as sensitive. Gluetun recreated on its
+own leaves qBittorrent without a network until the app restarts. Without
+Windscribe port forwarding, no inbound peer port is open.
+
+Gluetun also runs an HTTP proxy on TCP 8888 that exits through the VPN, so
+Prowlarr indexer searches can avoid ISP DNS and site blocks too. Prowlarr only
+uses it for indexers tagged with its indexer proxy. The proxy has no password
+until `HTTPPROXY_USER` and `HTTPPROXY_PASSWORD` are set; until then anyone on
+the LAN can use the VPN through it. Sonarr, Radarr, Bazarr, Seerr, and
+Jellyfin metadata lookups connect directly.
+
+Sonarr, Radarr, and Prowlarr require their own login on first open, and Bazarr
+offers one; their API keys control downloads, so keep every port in this group
+on a trusted LAN. qBittorrent prints a temporary password on each start until a
+permanent one is set. Seerr signs users in with their Jellyfin accounts.
+
+The qBittorrent VPN version follows the qBittorrent image. A Gluetun-only
+update changes the app content but not its version, so ZimaOS may not offer it
+until the next qBittorrent release, the same limitation as a digest-only
+rebuild described under Updates. LinuxServer publishes stale qBittorrent
+(`14.3.9`, `20.04.1`) and Sonarr (`5.14`) tags that sort above current
+releases, so `renovate.json5` excludes them.
 
 ## Build
 

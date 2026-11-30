@@ -1,0 +1,99 @@
+name: thundersquared-bazarr
+services:
+  bazarr:
+    # renovate: datasource=docker depName=lscr.io/linuxserver/bazarr
+    image: lscr.io/linuxserver/bazarr:1.6.2@sha256:b3db4247d3afa0c68bc5aa311bedd67b1caf4b3eabc3a85577682970435d5013
+    environment:
+      PUID: $PUID
+      PGID: $PGID
+      TZ: $TZ
+    ports:
+      - target: 6767
+        published: "6767"
+        protocol: tcp
+    volumes:
+      - type: bind
+        source: /DATA/AppData/bazarr/config
+        target: /config
+      - type: bind
+        source: /DATA/Media
+        target: /DATA/Media
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    network_mode: bridge
+    restart: unless-stopped
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    x-casaos:
+      envs:
+        - container: PUID
+          description:
+            en_US: LinuxServer user ID owning /config and the subtitle files it writes. Use the same ID as Sonarr and Radarr. Defaults to 1000.
+        - container: PGID
+          description:
+            en_US: LinuxServer group ID owning /config and the subtitle files it writes. Use the same ID as Sonarr and Radarr. Defaults to 1000.
+        - container: TZ
+          description:
+            en_US: Timezone used by Bazarr. Defaults to the host's system timezone.
+      ports:
+        - container: "6767"
+          description:
+            en_US: Bazarr web interface and API.
+      volumes:
+        - container: /config
+          description:
+            en_US: Persistent Bazarr database, settings, and subtitle provider credentials. LinuxServer writes files as PUID and PGID.
+        - container: /DATA/Media
+          description:
+            en_US: Media root, mounted at the same path as in Sonarr and Radarr so their file paths match. Bazarr writes subtitles next to each video.
+
+x-casaos:
+  id: com.thundersquared.bazarr
+  main: bazarr
+  index: /
+  port_map: "6767"
+  scheme: http
+  icon: https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/bazarr.svg
+  title:
+    en_US: Bazarr
+  tagline:
+    en_US: Automatic subtitles for Sonarr and Radarr libraries
+  description:
+    en_US: >-
+      LinuxServer Bazarr in bridge mode on HTTP port 6767. It reads the
+      series and movies Sonarr and Radarr manage and downloads subtitles next
+      to each video in /DATA/Media, where Jellyfin picks them up. /DATA/Media
+      is mounted at the same path as in Sonarr and Radarr, so no path
+      mapping is needed. host.docker.internal resolves to the ZimaOS host, so
+      Sonarr and Radarr are reached by their published ports.
+  tips:
+    before_install:
+      en_US: >-
+        Chown /DATA/AppData/bazarr to 1000:1000. On first open, enable
+        authentication under Settings, General. Under Settings, Sonarr and
+        Settings, Radarr, use host host.docker.internal, ports 8989 and 7878,
+        and their API keys. Then choose languages under Settings, Languages
+        and add subtitle providers under Settings, Providers. Keep port 6767
+        on a trusted LAN.
+  author: thundersquared
+  developer: LinuxServer.io
+  category: Media
+  architectures:
+    - amd64
+    - arm64
+  version: "1.6.2"
+  update_at: "2026-11-30"
+  release_notes:
+    en_US: Pinned lscr.io/linuxserver/bazarr:1.6.2 at sha256:b3db4247d3af.
+  website: https://www.bazarr.media/
+  repo: https://github.com/linuxserver/docker-bazarr
+  support: https://discourse.linuxserver.io/
+  docs: https://wiki.bazarr.media/
