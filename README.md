@@ -66,6 +66,8 @@ source definition.
 - HolyArrs: bridge-mode all-in-one on TCP 6262 that replaces Sonarr,
   Radarr, Lidarr, Prowlarr, Bazarr, and Seerr, with the tracker seeder check
   off so torrent activity stays inside the VPN.
+- FlareSolverr: rootless bridge-mode Cloudflare bot-check solver on TCP 8191
+  for Prowlarr and HolyArrs, browsing through the qBittorrent VPN proxy.
 
 Every app image uses a pinned manifest-list digest and, where upstream
 publishes one, an explicit version tag. Both
@@ -274,6 +276,20 @@ Proxy field points at it. The proxy has no password until `HTTPPROXY_USER` and
 through it. Metadata and artwork lookups of every app, and Jellyfin, connect
 directly.
 
+FlareSolverr is optional for both forms. Some indexers sit behind a Cloudflare
+or DDoS-Guard bot check; Prowlarr and the HolyArrs FlareSolverr plugin hand
+those pages to FlareSolverr, which opens them in a headless Chromium and
+returns the cookies. Its browser uses the qBittorrent VPN proxy through
+`PROXY_URL`, so sites see the same VPN address as the searches that follow,
+and with the tunnel down its requests time out instead of leaving directly.
+Prowlarr passes only its own global proxy setting to FlareSolverr, which is
+usually empty, so FlareSolverr falls back to `PROXY_URL`. FlareSolverr has no
+authentication: anyone who reaches TCP 8191 can make it open pages through the
+VPN. At the default `info` level it also writes each request, including the
+proxy username and password, to its container log. It keeps no state, runs as
+its image's unprivileged user with every capability dropped, and holds browser
+profiles in a 256 MB RAM-backed `/tmp`.
+
 HolyArrs has two more direct connections. Its seeder check asks the public
 trackers named in each torrent for seeder counts over UDP, sending the
 torrent's info hash from the host's own address, which would reveal torrent
@@ -316,6 +332,7 @@ SSL. Each app's ZimaOS tile opens its web interface.
 | Bazarr | 6767 | Option A | Subtitles |
 | Seerr | 5055 | Option A | Requests |
 | HolyArrs | 6262 | Option B | The five apps above, plus music |
+| FlareSolverr | 8191 | Both, optional | Bot checks for Prowlarr or HolyArrs |
 
 #### Common Steps
 
@@ -384,9 +401,15 @@ SSL. Each app's ZimaOS tile opens its web interface.
      `http://host.docker.internal:9696`; the servers are
      `http://host.docker.internal:8989` and
      `http://host.docker.internal:7878`, each with its API key.
+   - Optional, for indexers behind a bot check: install FlareSolverr with
+     `PROXY_USERNAME` and `PROXY_PASSWORD` set to the same proxy login. Add
+     Settings, Indexers, Indexer Proxies, FlareSolverr with host
+     `http://host.docker.internal:8191/` and tag `flaresolverr`.
    - Indexers, Add Indexer: add your indexers, each with tag `vpn` so searches
-     go through the VPN. Prowlarr syncs them to Sonarr and Radarr, which then
-     list them under Settings, Indexers.
+     go through the VPN, plus tag `flaresolverr` on those behind a bot check.
+     Prowlarr uses both proxies together on such an indexer. Prowlarr syncs
+     the indexers to Sonarr and Radarr, which then list them under Settings,
+     Indexers.
 
 4. **Bazarr.** Under Settings, General, turn on Forms authentication. Under
    Settings, Sonarr and Settings, Radarr, enable each with port 8989 or 7878
@@ -437,7 +460,17 @@ SSL. Each app's ZimaOS tile opens its web interface.
    Proxy may be on the local network. A Source without a proxy searches from
    your own connection.
 
-4. **Jellyfin.** Under Settings, Media servers, add Jellyfin with address
+4. **FlareSolverr (optional).** A Source behind a bot check shows Blocked.
+   Install FlareSolverr with `PROXY_USERNAME` and `PROXY_PASSWORD` set to the
+   same proxy login. In HolyArrs, open System, Plugins, install the
+   FlareSolverr plugin, and approve it. In the plugin, add
+   `host.docker.internal:8191` under Also allow your own server; under its
+   Settings, set FlareSolverr address to `http://host.docker.internal:8191`.
+   Then retype the key of each Source that has one, and press Try now on the
+   blocked Source. HolyArrs keeps the cookie and calls the site directly
+   until the next check.
+
+5. **Jellyfin.** Under Settings, Media servers, add Jellyfin with address
    `http://host.docker.internal:8097` and the Jellyfin API key, then Test.
    Keep An import, A rename, and A delete on, so Jellyfin refreshes the
    affected folder right away. For an Open in Jellyfin button, set Address
@@ -445,12 +478,12 @@ SSL. Each app's ZimaOS tile opens its web interface.
    `http://192.168.1.10:8097`. Turn on ID files for Jellyfin under Settings,
    Naming so Jellyfin matches each title by its IDs.
 
-5. **Subtitles and family.** Under Settings, Subtitles, add your languages and
+6. **Subtitles and family.** Under Settings, Subtitles, add your languages and
    at least one subtitle site. To let others request, open `/welcome`, say yes
    to family, and invite them; an invite can also create their Jellyfin
    account.
 
-6. **Test it.** Request a movie in HolyArrs. It should appear in qBittorrent
+7. **Test it.** Request a movie in HolyArrs. It should appear in qBittorrent
    under the `holyarrs` category. When it finishes, HolyArrs imports it into
    `/DATA/Media/Movies`, Jellyfin adds it, and the request shows as available.
 
@@ -472,6 +505,10 @@ SSL. Each app's ZimaOS tile opens its web interface.
 - HolyArrs logs that it could not switch to `PUID:PGID`: its four
   capabilities were removed. Reinstall it from the store, or add back
   `CHOWN`, `DAC_OVERRIDE`, `SETGID`, and `SETUID`.
+- An indexer or Source still fails its bot check with FlareSolverr: check the
+  FlareSolverr log. A proxy error means the proxy login is wrong or
+  qBittorrent VPN is down; a captcha means FlareSolverr cannot solve that
+  site.
 
 ## Build
 

@@ -99,8 +99,8 @@ x-casaos:
       en_US: >-
         Create /DATA/Media/Downloads, Movies, TV, and Music and chown them to
         1000:1000 on the host before installing; HolyArrs runs as that user
-        and gives itself only its own /config folder. Open port 6262 right after installing: whoever opens it first
-        becomes the owner. In the setup, use /DATA/Media/Movies,
+        and gives itself only its own /config folder. Open port 6262 right
+        after installing: whoever opens it first becomes the owner. In the setup, use /DATA/Media/Movies,
         /DATA/Media/TV, and /DATA/Media/Music as library folders. Add
         qBittorrent at http://host.docker.internal:8090 with its login, and
         Jellyfin under Settings, Media servers at
@@ -108,8 +108,11 @@ x-casaos:
         searches through the VPN, set each Source's proxy to
         http://USER:PASSWORD@host.docker.internal:8888 with the qBittorrent
         VPN HTTPPROXY_USER and HTTPPROXY_PASSWORD and turn on Proxy may be on
-        the local network. Use HolyArrs or Sonarr, Radarr, and Prowlarr for a
-        library, not both at once. Keep port 6262 on a trusted LAN.
+        the local network. For Sources behind a Cloudflare bot check, install
+        FlareSolverr and the HolyArrs FlareSolverr plugin, allow
+        host.docker.internal:8191 in the plugin, and set its address to
+        http://host.docker.internal:8191. Use HolyArrs or Sonarr, Radarr, and
+        Prowlarr for a library, not both at once. Keep port 6262 on a trusted LAN.
   author: thundersquared
   developer: HolyArrs
   category: Media

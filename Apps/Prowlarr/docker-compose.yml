@@ -81,7 +81,10 @@ x-casaos:
         Sonarr and Radarr under Settings, Apps with Prowlarr server
         http://host.docker.internal:9696, servers
         http://host.docker.internal:8989 and http://host.docker.internal:7878,
-        and their API keys, so indexers sync automatically. Keep port 9696 on
+        and their API keys, so indexers sync automatically. For indexers
+        behind a Cloudflare bot check, install FlareSolverr, add it under
+        Indexer Proxies with host http://host.docker.internal:8191/ and tag
+        flaresolverr, and tag those indexers with it too. Keep port 9696 on
         a trusted LAN.
   author: thundersquared
   developer: LinuxServer.io
