@@ -51,7 +51,8 @@ source definition.
 - CUPS: bridge-mode print server on TCP 631 with the Pantum Linux driver,
   amd64 only.
 - qBittorrent VPN: LinuxServer qBittorrent inside a Gluetun VPN client
-  (any provider Gluetun supports), web UI on TCP 8090 and a VPN HTTP proxy on TCP 8888.
+  (any provider Gluetun supports), web UI on TCP 8090 and a VPN HTTP proxy
+  on TCP 8888.
 - Prowlarr: bridge-mode indexer manager on TCP 9696 that syncs indexers to
   Sonarr and Radarr.
 - Sonarr: bridge-mode TV series manager on TCP 8989, importing into
@@ -62,6 +63,9 @@ source definition.
   libraries.
 - Seerr: rootless bridge-mode request portal on TCP 5055 backed by Jellyfin,
   Sonarr, and Radarr.
+- HolyArrs: rootless bridge-mode all-in-one on TCP 6262 that replaces Sonarr,
+  Radarr, Lidarr, Prowlarr, Bazarr, and Seerr, with the tracker seeder check
+  off so torrent activity stays inside the VPN.
 
 Every app image uses a pinned manifest-list digest and, where upstream
 publishes one, an explicit version tag. Both
@@ -203,32 +207,46 @@ also disappear from the scanservjs file list.
 
 ## Media Automation
 
-qBittorrent VPN, Prowlarr, Sonarr, Radarr, Bazarr, and Seerr form one
-pipeline that ends in Jellyfin: Seerr takes requests, Sonarr and Radarr search
-the indexers Prowlarr syncs to them, qBittorrent downloads through the VPN, and
-Sonarr and Radarr import finished files into the Jellyfin library. Each is a
-separate app, so each gets its own tile, version, and update. They talk to
-each other through their published ports at `host.docker.internal`, which
-every app except qBittorrent maps to the ZimaOS host, so no LAN address is
-hard-coded. The app tips list the exact host, port, and path for every
-connection.
+The media apps form one pipeline that ends in Jellyfin: requests come in,
+releases are searched, qBittorrent VPN downloads them through the VPN, and
+finished files are imported into the Jellyfin library. The request, search,
+import, and subtitle steps come in two interchangeable forms:
+
+- **Separate apps**: Seerr takes requests, Sonarr (TV) and Radarr (movies)
+  search the indexers Prowlarr syncs to them and import downloads, and Bazarr
+  fetches subtitles. Six tiles, logins, and update cycles, with the most
+  control and the largest community.
+- **HolyArrs**: one app on TCP 6262 does all of the above, plus music in
+  place of Lidarr, with one login and built-in search sites. Leaner on memory
+  and setup, but young and maintained by a smaller team.
+
+Both use qBittorrent VPN and Jellyfin. Pick one form per library: Sonarr or
+Radarr and HolyArrs managing the same folders would import, rename, and
+upgrade the same files twice. Every app is a separate store entry with its own
+tile, version, and update. They talk to each other through their published
+ports at `host.docker.internal`, which every app except qBittorrent maps to
+the ZimaOS host, so no LAN address is hard-coded. The app tips list the exact
+host, port, and path for every connection.
 
 All media apps share one layout, mounted at the same path inside every
 container, so no remote path mappings are needed:
 
-- `/DATA/Media/Downloads`: qBittorrent downloads, with `tv-sonarr` and
-  `radarr` category subfolders.
-- `/DATA/Media/TV` and `/DATA/Media/Movies`: Sonarr and Radarr root folders;
-  add these two, not `/DATA/Media`, as Jellyfin libraries.
+- `/DATA/Media/Downloads`: qBittorrent downloads, in one subfolder per
+  category (`tv-sonarr` and `radarr`, or `holyarrs`).
+- `/DATA/Media/TV`, `/DATA/Media/Movies`, and, with HolyArrs,
+  `/DATA/Media/Music`: library folders; add these, not `/DATA/Media`, as
+  Jellyfin libraries.
 
-Sonarr and Radarr mount `/DATA/Media` as one bind mount so imports are
-hardlinks: a finished torrent keeps seeding from Downloads while Jellyfin
+Sonarr, Radarr, and HolyArrs mount `/DATA/Media` as one bind mount so imports
+are hardlinks: a finished torrent keeps seeding from Downloads while Jellyfin
 reads the same data blocks from the library, without a copy. Hardlinks need
-Downloads, TV, and Movies on the same filesystem. Every LinuxServer app and
-Seerr run as `PUID:PGID` (1000:1000 by default), and those directories plus
-each app's `/DATA/AppData` directory must be owned by those IDs. Sonarr,
-Radarr, and Bazarr can write anywhere in `/DATA/Media`, including the
-Documents and Scans folders of other apps; qBittorrent sees only Downloads.
+Downloads and the library folders on the same filesystem. Every app runs as
+`PUID:PGID` (1000:1000 by default), and those directories plus each app's
+`/DATA/AppData` directory must be owned by those IDs. Seerr and HolyArrs start
+directly as that user with every capability dropped, so they cannot fix
+ownership themselves. Sonarr, Radarr, Bazarr, and HolyArrs can write anywhere
+in `/DATA/Media`, including the Documents and Scans folders of other apps;
+qBittorrent sees only Downloads.
 
 qBittorrent shares the network namespace of a Gluetun container
 (`network_mode: service:gluetun`), so it has no interface besides the VPN
@@ -247,16 +265,29 @@ recreated on its own leaves qBittorrent without a network until the app
 restarts. Without provider port forwarding, no inbound peer port is open.
 
 Gluetun also runs an HTTP proxy on TCP 8888 that exits through the VPN, so
-Prowlarr indexer searches can avoid ISP DNS and site blocks too. Prowlarr only
-uses it for indexers tagged with its indexer proxy. The proxy has no password
-until `HTTPPROXY_USER` and `HTTPPROXY_PASSWORD` are set; until then anyone on
-the LAN can use the VPN through it. Sonarr, Radarr, Bazarr, Seerr, and
-Jellyfin metadata lookups connect directly.
+indexer searches can avoid ISP DNS and site blocks too. Prowlarr only uses it
+for indexers tagged with its indexer proxy, and HolyArrs only for Sources whose
+Proxy field points at it. The proxy has no password until `HTTPPROXY_USER` and
+`HTTPPROXY_PASSWORD` are set; until then anyone on the LAN can use the VPN
+through it. Metadata and artwork lookups of every app, and Jellyfin, connect
+directly.
+
+HolyArrs has two more direct connections. Its seeder check asks the public
+trackers named in each torrent for seeder counts over UDP, sending the
+torrent's info hash from the host's own address, which would reveal torrent
+activity outside the VPN, so the store sets `HOLYARRS_TRACKER_CHECK=off`.
+Title details come from the HolyArrs metadata server, `api.holyarrs.com`,
+unless Settings, Metadata switches to your own TMDB key or off. The store also
+sets `HOLYARRS_UPDATE_CHECK=off`, because updates come through the store.
 
 Sonarr, Radarr, and Prowlarr require their own login on first open, and Bazarr
 offers one; their API keys control downloads, so keep every port in this group
 on a trusted LAN. qBittorrent prints a temporary password on each start until a
 permanent one is set. Seerr signs users in with their Jellyfin accounts.
+HolyArrs has no default account: whoever opens port 6262 first becomes the
+owner, so finish its setup right after installing. It encrypts the passwords
+and keys it stores with `/DATA/AppData/holyarrs/config/holyarrs.key`, which its
+own backups leave out; keep a copy of that file elsewhere.
 
 The qBittorrent VPN version follows the qBittorrent image. A Gluetun-only
 update changes the app content but not its version, so ZimaOS may not offer it
@@ -267,41 +298,49 @@ releases, so `renovate.json5` excludes them.
 
 ### Setting Up the Stack
 
-Configure the apps in this order; each step uses something the previous one
-created. Wherever an app asks for another app's address, use host
-`host.docker.internal`, the port below, and no SSL. Each app's ZimaOS tile
-opens its web interface.
+Every setup starts with the same three steps: folders, Jellyfin, and
+qBittorrent VPN. Then follow one of two options: Option A pieces together the
+separate apps, and Option B uses HolyArrs alone. Wherever an app asks for
+another app's address, use host `host.docker.internal`, the port below, and no
+SSL. Each app's ZimaOS tile opens its web interface.
 
-| App | Port | Provides |
-| --- | --- | --- |
-| Jellyfin | 8097 | Libraries and accounts; API key for Sonarr and Radarr |
-| qBittorrent VPN | 8090, proxy 8888 | Downloads through the VPN |
-| Sonarr | 8989 | TV; API key for Prowlarr, Bazarr, and Seerr |
-| Radarr | 7878 | Movies; API key for Prowlarr, Bazarr, and Seerr |
-| Prowlarr | 9696 | Indexers for Sonarr and Radarr |
-| Bazarr | 6767 | Subtitles |
-| Seerr | 5055 | Requests |
+| App | Port | Used by | Provides |
+| --- | --- | --- | --- |
+| Jellyfin | 8097 | Both | Libraries, accounts, and an API key |
+| qBittorrent VPN | 8090, proxy 8888 | Both | Downloads and VPN proxy |
+| Sonarr | 8989 | Option A | TV; API key for Prowlarr, Bazarr, and Seerr |
+| Radarr | 7878 | Option A | Movies; API key for Prowlarr, Bazarr, and Seerr |
+| Prowlarr | 9696 | Option A | Indexers for Sonarr and Radarr |
+| Bazarr | 6767 | Option A | Subtitles |
+| Seerr | 5055 | Option A | Requests |
+| HolyArrs | 6262 | Option B | The five apps above, plus music |
+
+#### Common Steps
 
 1. **Prepare folders.** On the ZimaOS host, as root, create the media and
    config folders and give them to the default `PUID:PGID` (use your own IDs
-   if you changed them):
+   if you changed them). This covers both options; folders of apps you do not
+   install stay empty:
 
    ```sh
    mkdir -p /DATA/Media/Downloads /DATA/Media/TV /DATA/Media/Movies \
-     /DATA/AppData/gluetun /DATA/AppData/seerr/config
-   for app in qbittorrent sonarr radarr prowlarr bazarr; do
+     /DATA/Media/Music /DATA/AppData/gluetun
+   for app in qbittorrent sonarr radarr prowlarr bazarr seerr holyarrs; do
      mkdir -p "/DATA/AppData/$app/config"
    done
    chown -R 1000:1000 /DATA/Media/Downloads /DATA/Media/TV /DATA/Media/Movies \
-     /DATA/AppData/qbittorrent /DATA/AppData/sonarr /DATA/AppData/radarr \
-     /DATA/AppData/prowlarr /DATA/AppData/bazarr /DATA/AppData/seerr
+     /DATA/Media/Music /DATA/AppData/qbittorrent /DATA/AppData/sonarr \
+     /DATA/AppData/radarr /DATA/AppData/prowlarr /DATA/AppData/bazarr \
+     /DATA/AppData/seerr /DATA/AppData/holyarrs
    ```
 
-   Keep Downloads, TV, and Movies on the same disk, or imports become copies.
+   Keep Downloads and the library folders on the same disk, or imports become
+   copies.
 
-2. **Jellyfin.** Install it, finish its setup wizard, and add two libraries:
-   Movies from `/DATA/Media/Movies` and Shows from `/DATA/Media/TV`. Under
-   Dashboard, API Keys, create a key named `arr` for Sonarr and Radarr.
+2. **Jellyfin.** Install it, finish its setup wizard, and add the libraries:
+   Movies from `/DATA/Media/Movies`, Shows from `/DATA/Media/TV`, and, with
+   Option B, Music from `/DATA/Media/Music`. Under Dashboard, API Keys, create
+   a key for the apps that refresh Jellyfin after each import.
 
 3. **qBittorrent VPN.** Before installing, set `VPN_SERVICE_PROVIDER` to your
    provider's Gluetun name and fill its WireGuard (`WIREGUARD_*`) or OpenVPN
@@ -320,7 +359,9 @@ opens its web interface.
    - If your provider forwards a port, set it in `FIREWALL_VPN_INPUT_PORTS`
      and under Tools, Options, Connection, Listening Port.
 
-4. **Sonarr.** On first open, choose Forms authentication and create a login.
+#### Option A: Separate Apps
+
+1. **Sonarr.** On first open, choose Forms authentication and create a login.
    Then, under Settings:
    - Media Management: add root folder `/DATA/Media/TV`. With Show Advanced
      on, keep Use Hardlinks instead of Copy enabled.
@@ -330,13 +371,13 @@ opens its web interface.
      Update Library on, so Jellyfin shows new episodes right after import.
    - General: copy the API key for the next steps.
 
-5. **Radarr.** Repeat step 4 with root folder `/DATA/Media/Movies` and
+2. **Radarr.** Repeat step 1 with root folder `/DATA/Media/Movies` and
    category `radarr`, then copy its API key.
 
-6. **Prowlarr.** On first open, create a login. Then:
+3. **Prowlarr.** On first open, create a login. Then:
    - Settings, Indexers, Indexer Proxies: add Http with port 8888, the
-     `HTTPPROXY_USER` and `HTTPPROXY_PASSWORD` from step 3, and tag `vpn`.
-     Test it before saving.
+     `HTTPPROXY_USER` and `HTTPPROXY_PASSWORD` from common step 3, and tag
+     `vpn`. Test it before saving.
    - Settings, Apps: add Sonarr and Radarr. Prowlarr Server is
      `http://host.docker.internal:9696`; the servers are
      `http://host.docker.internal:8989` and
@@ -345,14 +386,14 @@ opens its web interface.
      go through the VPN. Prowlarr syncs them to Sonarr and Radarr, which then
      list them under Settings, Indexers.
 
-7. **Bazarr.** Under Settings, General, turn on Forms authentication. Under
+4. **Bazarr.** Under Settings, General, turn on Forms authentication. Under
    Settings, Sonarr and Settings, Radarr, enable each with port 8989 or 7878
    and its API key. Under Settings, Languages, create a language profile and
    make it the default for series and movies, then add subtitle sources
    under Settings, Providers. Bazarr writes subtitles next to each video,
    where Jellyfin finds them.
 
-8. **Seerr.** In the setup wizard, choose Jellyfin, enter port 8097, and sign
+5. **Seerr.** In the setup wizard, choose Jellyfin, enter port 8097, and sign
    in with your Jellyfin admin account, then sync and enable the Movies and
    Shows libraries. Afterwards, set the Jellyfin external URL under Settings,
    Jellyfin to the address you open Jellyfin on, for example
@@ -362,22 +403,70 @@ opens its web interface.
    and mark each as the default server. Import Jellyfin users under Users to
    let them request.
 
-9. **Test it.** Request a movie in Seerr. It should show in Radarr under
+6. **Test it.** Request a movie in Seerr. It should show in Radarr under
    Activity, then in qBittorrent under the `radarr` category. When it
    finishes, Radarr imports it into `/DATA/Media/Movies`, Jellyfin adds it,
    and Seerr marks it Available.
 
-If something stops along the way:
+#### Option B: HolyArrs
 
-- Sonarr or Radarr cannot reach qBittorrent: check that the gluetun container
-  is healthy. If gluetun was recreated alone, restart the whole qBittorrent
-  VPN app.
-- Imports fail with permission errors: the folders from step 1 are not owned
-  by `PUID:PGID`.
+1. **Owner account.** Open port 6262 right after installing HolyArrs and
+   create the owner; until then, anyone on the LAN who opens it first takes
+   the app over. Copy `/DATA/AppData/holyarrs/config/holyarrs.key` somewhere
+   safe; without it, a restored backup cannot read the stored passwords.
+
+2. **Setup wizard.**
+   - Coming from other apps: pick Start fresh, or Bring my apps to copy titles
+     and settings from existing Sonarr, Radarr, Lidarr, or Overseerr installs.
+     HolyArrs only reads them; stop those apps afterwards so the two do not
+     manage the same files.
+   - Where's your media: turn on what you collect and type
+     `/DATA/Media/Movies`, `/DATA/Media/TV`, and `/DATA/Media/Music`.
+   - Which app downloads: choose qBittorrent with address
+     `http://host.docker.internal:8090` and the qBittorrent login (or a
+     qBittorrent API key), then Test. Its category defaults to `holyarrs`.
+   - Where should we search: skip for now, so every Source is added with the
+     VPN proxy in the next step.
+
+3. **Sources through the VPN.** Under Settings, Sources, add a built-in site,
+   or a Prowlarr or Jackett feed if you run one. Under its advanced options,
+   set Proxy to `http://USER:PASSWORD@host.docker.internal:8888` with the
+   `HTTPPROXY_USER` and `HTTPPROXY_PASSWORD` from common step 3, and turn on
+   Proxy may be on the local network. A Source without a proxy searches from
+   your own connection.
+
+4. **Jellyfin.** Under Settings, Media servers, add Jellyfin with address
+   `http://host.docker.internal:8097` and the Jellyfin API key, then Test.
+   Keep An import, A rename, and A delete on, so Jellyfin refreshes the
+   affected folder right away. For an Open in Jellyfin button, set Address
+   for browsers to the address you open Jellyfin on, for example
+   `http://192.168.1.10:8097`. Turn on ID files for Jellyfin under Settings,
+   Naming so Jellyfin matches each title by its IDs.
+
+5. **Subtitles and family.** Under Settings, Subtitles, add your languages and
+   at least one subtitle site. To let others request, open `/welcome`, say yes
+   to family, and invite them; an invite can also create their Jellyfin
+   account.
+
+6. **Test it.** Request a movie in HolyArrs. It should appear in qBittorrent
+   under the `holyarrs` category. When it finishes, HolyArrs imports it into
+   `/DATA/Media/Movies`, Jellyfin adds it, and the request shows as available.
+
+#### If Something Stops
+
+- Sonarr, Radarr, or HolyArrs cannot reach qBittorrent: check that the gluetun
+  container is healthy. If gluetun was recreated alone, restart the whole
+  qBittorrent VPN app.
+- Imports fail with permission errors: the folders from common step 1 are not
+  owned by `PUID:PGID`.
 - Imports are copies, and disk use doubles: Downloads and the library are on
   different disks, or hardlinks are off in Sonarr or Radarr.
-- Indexer searches fail only through the proxy: check the proxy login in
-  Prowlarr, or remove the `vpn` tag from that indexer to test it directly.
+- Searches fail only through the proxy: check the proxy login in Prowlarr or
+  the HolyArrs Source, or remove the proxy from that indexer or Source to test
+  it directly. In HolyArrs, an error that the proxy is on the local network
+  means Proxy may be on the local network is off.
+- HolyArrs or Seerr keeps restarting right after install: its config folder
+  is not owned by `PUID:PGID`, and neither app can fix that itself.
 
 ## Build
 
