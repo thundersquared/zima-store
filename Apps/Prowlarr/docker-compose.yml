@@ -1,0 +1,99 @@
+name: thundersquared-prowlarr
+services:
+  prowlarr:
+    # renovate: datasource=docker depName=lscr.io/linuxserver/prowlarr
+    image: lscr.io/linuxserver/prowlarr:3.1.0@sha256:2806c9b763810589c42157730d547c293639e55c7610e9f5069314854639ec48
+    environment:
+      PUID: $PUID
+      PGID: $PGID
+      TZ: $TZ
+    ports:
+      - target: 9696
+        published: "9696"
+        protocol: tcp
+    volumes:
+      - type: bind
+        source: /DATA/AppData/prowlarr/config
+        target: /config
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    network_mode: bridge
+    restart: unless-stopped
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    x-casaos:
+      envs:
+        - container: PUID
+          description:
+            en_US: LinuxServer user ID owning files in the /config directory. Defaults to 1000.
+        - container: PGID
+          description:
+            en_US: LinuxServer group ID owning files in the /config directory. Defaults to 1000.
+        - container: TZ
+          description:
+            en_US: Timezone used by Prowlarr. Defaults to the host's system timezone.
+      ports:
+        - container: "9696"
+          description:
+            en_US: Prowlarr web interface and API.
+      volumes:
+        - container: /config
+          description:
+            en_US: Persistent Prowlarr database, indexer credentials, and API keys of the connected apps. LinuxServer writes files as PUID and PGID.
+
+x-casaos:
+  id: com.thundersquared.prowlarr
+  main: prowlarr
+  index: /
+  port_map: "9696"
+  scheme: http
+  icon: https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/prowlarr.svg
+  title:
+    en_US: Prowlarr
+  tagline:
+    en_US: Indexer manager that feeds Sonarr and Radarr
+  description:
+    en_US: >-
+      LinuxServer Prowlarr in bridge mode on HTTP port 9696. Indexers are
+      added once in Prowlarr and synced to Sonarr and Radarr. Indexer
+      requests can go through the HTTP proxy of qBittorrent VPN, so searches
+      leave through the VPN instead of the ISP connection and avoid ISP
+      DNS or site blocks. host.docker.internal resolves to the ZimaOS host,
+      so the other apps are reached by their published ports without
+      hard-coding the LAN address. It stores no media.
+  tips:
+    before_install:
+      en_US: >-
+        Chown /DATA/AppData/prowlarr to 1000:1000. On first open, set up
+        authentication (Forms, required). To send indexer traffic through the
+        VPN, add Settings, Indexers, Indexer Proxies, Http with host
+        host.docker.internal, port 8888, the HTTPPROXY_USER and
+        HTTPPROXY_PASSWORD set in qBittorrent VPN, and a tag such as vpn; then
+        give every indexer that tag. Untagged indexers connect directly. Add
+        Sonarr and Radarr under Settings, Apps with Prowlarr server
+        http://host.docker.internal:9696, servers
+        http://host.docker.internal:8989 and http://host.docker.internal:7878,
+        and their API keys, so indexers sync automatically. Keep port 9696 on
+        a trusted LAN.
+  author: thundersquared
+  developer: LinuxServer.io
+  category: Media
+  architectures:
+    - amd64
+    - arm64
+  version: "3.1.0"
+  update_at: "2026-11-30"
+  release_notes:
+    en_US: Pinned lscr.io/linuxserver/prowlarr:3.1.0 at sha256:2806c9b76381.
+  website: https://prowlarr.com/
+  repo: https://github.com/linuxserver/docker-prowlarr
+  support: https://discourse.linuxserver.io/
+  docs: https://wiki.servarr.com/prowlarr

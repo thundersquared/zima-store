@@ -1,0 +1,222 @@
+name: thundersquared-qbittorrent
+services:
+  gluetun:
+    # renovate: datasource=docker depName=qmcgaw/gluetun
+    image: qmcgaw/gluetun:v3.41.3@sha256:fa19cc76b2af13d57a8d3dc3066f2ada061b1c761b8aecf989b3877c0486e027
+    environment:
+      TZ: $TZ
+      VPN_SERVICE_PROVIDER: ""
+      VPN_TYPE: wireguard
+      WIREGUARD_PRIVATE_KEY: ""
+      WIREGUARD_ADDRESSES: ""
+      WIREGUARD_PRESHARED_KEY: ""
+      OPENVPN_USER: ""
+      OPENVPN_PASSWORD: ""
+      SERVER_COUNTRIES: ""
+      SERVER_REGIONS: ""
+      FIREWALL_VPN_INPUT_PORTS: ""
+      HTTPPROXY: "on"
+      HTTPPROXY_USER: ""
+      HTTPPROXY_PASSWORD: ""
+    ports:
+      - target: 8090
+        published: "8090"
+        protocol: tcp
+      - target: 8888
+        published: "8888"
+        protocol: tcp
+    volumes:
+      - type: bind
+        source: /DATA/AppData/gluetun
+        target: /gluetun
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    network_mode: bridge
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+      - CHOWN
+      - DAC_OVERRIDE
+      - SETUID
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    x-casaos:
+      envs:
+        - container: TZ
+          description:
+            en_US: Timezone used by Gluetun logs. Defaults to the host's system timezone.
+        - container: VPN_SERVICE_PROVIDER
+          description:
+            en_US: Required. Your VPN provider as Gluetun names it, for example mullvad, protonvpn, nordvpn, surfshark, airvpn, ivpn, windscribe, or custom for any other WireGuard or OpenVPN server. The Gluetun wiki page for your provider lists its exact name and extra variables. Left empty with WireGuard, the VPN does not start and qBittorrent stays stopped; left empty with OpenVPN, Gluetun falls back to Private Internet Access.
+        - container: VPN_TYPE
+          description:
+            en_US: wireguard (default) or openvpn. Fill in the matching credentials below; the other set stays empty.
+        - container: WIREGUARD_PRIVATE_KEY
+          description:
+            en_US: 'WireGuard only. PrivateKey from the WireGuard config your provider generates. Secret: anyone with it can use your VPN account.'
+        - container: WIREGUARD_ADDRESSES
+          description:
+            en_US: WireGuard only. Address from the same WireGuard config, for example 10.64.12.34/32. Some providers need it, others derive it; see your provider's Gluetun wiki page.
+        - container: WIREGUARD_PRESHARED_KEY
+          description:
+            en_US: WireGuard only, when your provider uses one (Windscribe and AirVPN do). PresharedKey from the same WireGuard config.
+        - container: OPENVPN_USER
+          description:
+            en_US: OpenVPN only. OpenVPN or service username from your provider; for many providers this differs from the account login.
+        - container: OPENVPN_PASSWORD
+          description:
+            en_US: OpenVPN only. OpenVPN or service password matching OPENVPN_USER.
+        - container: SERVER_COUNTRIES
+          description:
+            en_US: Optional comma-separated server countries, for example Netherlands,Switzerland. Empty lets Gluetun pick any server of your provider.
+        - container: SERVER_REGIONS
+          description:
+            en_US: Optional comma-separated server regions, for providers that group servers by region (Windscribe, for example). Leave empty when your provider uses countries.
+        - container: FIREWALL_VPN_INPUT_PORTS
+          description:
+            en_US: Optional port your provider forwards to you, for providers with manual port forwarding. Set the same port as the qBittorrent listening port. Empty keeps every inbound VPN port closed.
+        - container: HTTPPROXY
+          description:
+            en_US: Runs an HTTP proxy on port 8888 that sends traffic through the VPN, so Prowlarr can reach indexers through the VPN. Set to off to disable it.
+        - container: HTTPPROXY_USER
+          description:
+            en_US: Username required by the HTTP proxy. Empty disables proxy authentication, so anyone on the LAN can use your VPN.
+        - container: HTTPPROXY_PASSWORD
+          description:
+            en_US: Password required by the HTTP proxy, together with HTTPPROXY_USER.
+      ports:
+        - container: "8090"
+          description:
+            en_US: qBittorrent web interface and API, published by Gluetun because qBittorrent shares its network. Sonarr and Radarr connect here.
+        - container: "8888"
+          description:
+            en_US: Gluetun HTTP proxy through the VPN, used by Prowlarr for indexer requests. Keep it on a trusted LAN and set HTTPPROXY_USER and HTTPPROXY_PASSWORD.
+      volumes:
+        - container: /gluetun
+          description:
+            en_US: Gluetun state, including the cached VPN server list. Stored at /DATA/AppData/gluetun on the host.
+      devices:
+        - container: /dev/net/tun
+          description:
+            en_US: Kernel TUN device required for the VPN tunnel.
+
+  qbittorrent:
+    # renovate: datasource=docker depName=lscr.io/linuxserver/qbittorrent
+    image: lscr.io/linuxserver/qbittorrent:5.3.1@sha256:bed7ec2b4268d7a904c864440a78c18ecc53e6b7e054413e9d1c99afb8c7f163
+    environment:
+      PUID: $PUID
+      PGID: $PGID
+      TZ: $TZ
+      WEBUI_PORT: "8090"
+    volumes:
+      - type: bind
+        source: /DATA/AppData/qbittorrent/config
+        target: /config
+      - type: bind
+        source: /DATA/Media/Downloads
+        target: /DATA/Media/Downloads
+    network_mode: service:gluetun
+    depends_on:
+      gluetun:
+        condition: service_healthy
+    restart: unless-stopped
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    x-casaos:
+      envs:
+        - container: PUID
+          description:
+            en_US: LinuxServer user ID owning downloads and /config. Use the same ID as Sonarr, Radarr, and Bazarr so they can move and hardlink finished files. Defaults to 1000.
+        - container: PGID
+          description:
+            en_US: LinuxServer group ID owning downloads and /config. Use the same ID as Sonarr, Radarr, and Bazarr. Defaults to 1000.
+        - container: TZ
+          description:
+            en_US: Timezone used by qBittorrent. Defaults to the host's system timezone.
+        - container: WEBUI_PORT
+          description:
+            en_US: Port the web interface listens on inside Gluetun's network. Change it only together with the published port on the gluetun service.
+      volumes:
+        - container: /config
+          description:
+            en_US: Persistent qBittorrent settings, torrent state, and web interface credentials. LinuxServer writes files as PUID and PGID.
+        - container: /DATA/Media/Downloads
+          description:
+            en_US: Download folder, mounted at the same path as in Sonarr and Radarr so they find finished downloads without remote path mappings. Set it as the default save path in qBittorrent.
+
+x-casaos:
+  id: com.thundersquared.qbittorrent
+  main: qbittorrent
+  index: /
+  port_map: "8090"
+  scheme: http
+  icon: https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/qbittorrent.svg
+  title:
+    en_US: qBittorrent VPN
+  tagline:
+    en_US: Torrent client that only reaches the Internet through your VPN
+  description:
+    en_US: >-
+      LinuxServer qBittorrent sharing the network of a Gluetun VPN client,
+      which supports most commercial VPN providers over WireGuard or OpenVPN,
+      plus any custom server. qBittorrent has no network
+      of its own: every peer, tracker, and DNS request leaves through the
+      tunnel, and Gluetun's firewall blocks all traffic when the tunnel is
+      down, so nothing leaks over the ISP connection. The web interface is on
+      host port 8090. Gluetun also runs an HTTP proxy on port 8888 so
+      Prowlarr can reach indexers through the VPN, which bypasses ISP DNS and
+      site blocks. Downloads land in /DATA/Media/Downloads, the path Sonarr
+      and Radarr expect, so they can hardlink finished files into the Jellyfin
+      library. Gluetun keeps NET_ADMIN and /dev/net/tun to build the tunnel
+      and firewall, NET_RAW for health checks, and CHOWN, DAC_OVERRIDE, and
+      SETUID for its OpenVPN mode.
+  tips:
+    before_install:
+      en_US: >-
+        Set VPN_SERVICE_PROVIDER to your provider and follow its page in the
+        Gluetun wiki (linked under docs) for the values it needs. For
+        WireGuard, copy PrivateKey, Address, and, when present, PresharedKey
+        from a config your provider generates into WIREGUARD_PRIVATE_KEY,
+        WIREGUARD_ADDRESSES, and WIREGUARD_PRESHARED_KEY. For OpenVPN, set
+        VPN_TYPE to openvpn and fill OPENVPN_USER and OPENVPN_PASSWORD.
+        Optionally pick servers with SERVER_COUNTRIES or SERVER_REGIONS.
+        Providers or settings this app does not list can be added as extra
+        Gluetun environment variables. qBittorrent waits until
+        Gluetun's health check passes, so wrong credentials leave it stopped;
+        check the gluetun container logs for the public IP it reports. Create
+        /DATA/Media/Downloads and chown it and /DATA/AppData/qbittorrent to
+        1000:1000. The first start prints a temporary admin password in the
+        qbittorrent container logs; log in on port 8090, set a permanent
+        password, and set Default Save Path to /DATA/Media/Downloads under
+        Options, Downloads. Set HTTPPROXY_USER and HTTPPROXY_PASSWORD before
+        installing, or anyone on the LAN can browse through your VPN on port
+        8888. Without VPN port forwarding, peers cannot connect in, so
+        downloads work but seeding is slower; with it, put the forwarded port
+        in FIREWALL_VPN_INPUT_PORTS and in qBittorrent's listening port. If
+        the gluetun container is recreated, restart the whole app so
+        qBittorrent joins the new network.
+  author: thundersquared
+  developer: qBittorrent and Gluetun
+  category: Media
+  architectures:
+    - amd64
+    - arm64
+  version: "5.3.1"
+  update_at: "2026-11-30"
+  release_notes:
+    en_US: Pinned lscr.io/linuxserver/qbittorrent:5.3.1 at sha256:bed7ec2b4268.
+  website: https://www.qbittorrent.org/
+  repo: https://github.com/linuxserver/docker-qbittorrent
+  support: https://discourse.linuxserver.io/
+  docs: https://github.com/qdm12/gluetun-wiki/tree/main/setup/providers

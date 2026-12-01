@@ -34,6 +34,26 @@
       groupName: 'app images',
     },
     {
+      description: 'Skip stale LinuxServer qBittorrent tags 14.3.9 and 20.04.1, which sort above real releases',
+      matchDatasources: [
+        'docker',
+      ],
+      matchPackageNames: [
+        'lscr.io/linuxserver/qbittorrent',
+      ],
+      allowedVersions: '<14',
+    },
+    {
+      description: 'Skip the stale LinuxServer Sonarr tag 5.14, which predates Sonarr v4',
+      matchDatasources: [
+        'docker',
+      ],
+      matchPackageNames: [
+        'lscr.io/linuxserver/sonarr',
+      ],
+      allowedVersions: '!/^5\\.14$/',
+    },
+    {
       description: 'Automerge non-major updates of the actions our workflows use, once checks pass',
       matchManagers: [
         'github-actions',
