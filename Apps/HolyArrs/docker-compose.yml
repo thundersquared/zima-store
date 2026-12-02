@@ -3,8 +3,9 @@ services:
   holyarrs:
     # renovate: datasource=docker depName=holyarrs/holyarrs
     image: holyarrs/holyarrs:1.3.16@sha256:11887ba600222879a812ad7159b3400278f87d7ec4c1bd43c4d3183f8d153f4a
-    user: $PUID:$PGID
     environment:
+      PUID: $PUID
+      PGID: $PGID
       TZ: $TZ
       HOLYARRS_SAVE_PATH: /DATA/Media/Downloads
       HOLYARRS_TRACKER_CHECK: "off"
@@ -24,12 +25,23 @@ services:
       - host.docker.internal:host-gateway
     network_mode: bridge
     restart: unless-stopped
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - SETGID
+      - SETUID
     cap_drop:
       - ALL
     security_opt:
       - no-new-privileges:true
     x-casaos:
       envs:
+        - container: PUID
+          description:
+            en_US: User ID HolyArrs runs as after start. It owns /config and the files HolyArrs writes in /DATA/Media. Use the same ID as qBittorrent so imports can hardlink. Defaults to 1000.
+        - container: PGID
+          description:
+            en_US: Group ID HolyArrs runs as after start. Use the same ID as qBittorrent. Defaults to 1000.
         - container: TZ
           description:
             en_US: Timezone used by HolyArrs for its calendar, schedules, and logs. Defaults to the host's system timezone.
@@ -49,7 +61,7 @@ services:
       volumes:
         - container: /config
           description:
-            en_US: Persistent HolyArrs databases, settings, encrypted secrets with their master key, backups, and logs. Must be on a local disk and writable by PUID and PGID.
+            en_US: Persistent HolyArrs databases, settings, encrypted secrets with their master key, backups, and logs. Must be on a local disk; HolyArrs gives it to PUID and PGID on start.
         - container: /DATA/Media
           description:
             en_US: Media root holding Downloads, Movies, TV, and Music in one mount at the same path as qBittorrent VPN and Jellyfin, so imports are hardlinks and need no path mappings.
@@ -71,8 +83,10 @@ x-casaos:
       searching, picking releases, importing, renaming, and subtitles, with
       one login on HTTP port 6262. It does not download by itself; pair it
       with qBittorrent VPN so torrents only travel through the VPN. The image
-      holds one static program and runs as PUID and PGID in bridge mode with
-      every Linux capability dropped. /DATA/Media is mounted at the same path
+      holds one static program that starts as root only to give /config to
+      PUID and PGID, then switches to that user for good. It runs in bridge
+      mode with every Linux capability dropped except CHOWN, DAC_OVERRIDE,
+      SETGID, and SETUID, which that switch needs. /DATA/Media is mounted at the same path
       as in qBittorrent VPN and Jellyfin, so imports are hardlinks and
       Jellyfin sees new files after a library refresh HolyArrs triggers. The
       seeder check is off by default because it would contact public
@@ -83,10 +97,9 @@ x-casaos:
   tips:
     before_install:
       en_US: >-
-        Create /DATA/AppData/holyarrs/config and /DATA/Media/Downloads,
-        Movies, TV, and Music, and chown them to 1000:1000 on the host before
-        installing; HolyArrs runs as that user and cannot fix ownership
-        itself. Open port 6262 right after installing: whoever opens it first
+        Create /DATA/Media/Downloads, Movies, TV, and Music and chown them to
+        1000:1000 on the host before installing; HolyArrs runs as that user
+        and gives itself only its own /config folder. Open port 6262 right after installing: whoever opens it first
         becomes the owner. In the setup, use /DATA/Media/Movies,
         /DATA/Media/TV, and /DATA/Media/Music as library folders. Add
         qBittorrent at http://host.docker.internal:8090 with its login, and
