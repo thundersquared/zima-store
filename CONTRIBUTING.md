@@ -17,6 +17,10 @@ Do not add Docker socket mounts, host root mounts, broad device mounts,
 unless app metadata documents a required exception. Discovery and host-network
 changes must be documented with their security and networking consequences.
 
+Reference the run-as IDs as `${PUID:-1000}` and `${PGID:-1000}`, never bare
+`$PUID` or `$PGID`. ZimaOS leaves them empty on some installs, which runs
+LinuxServer images as user 911 and turns `user:` into root.
+
 ## Dependency Changes
 
 Prefer Renovate-generated image and action updates. Do not hand-edit
