@@ -68,6 +68,13 @@ source definition.
   off so torrent activity stays inside the VPN.
 - FlareSolverr: rootless bridge-mode Cloudflare bot-check solver on TCP 8191
   for Prowlarr and HolyArrs, browsing through the qBittorrent VPN proxy.
+- authentik Proxy Outpost: rootless, read-only bridge-mode outpost on TCP 9000
+  and 9443 that puts authentik sign-in in front of apps or answers
+  forward-auth checks.
+- authentik LDAP Outpost: rootless, read-only bridge-mode outpost serving LDAP
+  on TCP 389 and LDAPS on TCP 636 from authentik users and groups.
+- authentik RAC Outpost: rootless, read-only bridge-mode outpost with no
+  published port that opens RDP, SSH, and VNC sessions in the browser.
 
 Every app image uses a pinned manifest-list digest and, where upstream
 publishes one, an explicit version tag. Both
@@ -215,6 +222,18 @@ left alone. To import scans automatically, create
 `/DATA/Media/Scans/<organization-id>` owned by `PUID:PGID` and point the
 scanservjs scans volume at it. Papra deletes files there after import, so they
 also disappear from the scanservjs file list.
+
+The authentik outposts need an existing authentik server; the store does not
+include one. Each reads its providers from that server with the token from
+Applications, Outposts, View Deployment Info, keeps no state, and runs as the
+image's unprivileged user with a read-only filesystem and every capability
+dropped. The token lets anyone holding it act as the outpost, so treat it like
+a password. Keep each outpost on the same authentik version as the server and
+update them together. The proxy outpost's 9000 and 9443 match the authentik
+server's own default ports; change the published ports when both run on one
+host. Plain LDAP on 389 carries passwords unencrypted, so keep it on a trusted
+LAN and prefer LDAPS on 636. The RAC outpost connects out to its endpoints, so
+it reaches whatever the container network can reach.
 
 ## Media Automation
 
