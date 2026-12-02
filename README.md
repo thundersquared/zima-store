@@ -63,7 +63,7 @@ source definition.
   libraries.
 - Seerr: rootless bridge-mode request portal on TCP 5055 backed by Jellyfin,
   Sonarr, and Radarr.
-- HolyArrs: rootless bridge-mode all-in-one on TCP 6262 that replaces Sonarr,
+- HolyArrs: bridge-mode all-in-one on TCP 6262 that replaces Sonarr,
   Radarr, Lidarr, Prowlarr, Bazarr, and Seerr, with the tracker seeder check
   off so torrent activity stays inside the VPN.
 
@@ -242,11 +242,13 @@ are hardlinks: a finished torrent keeps seeding from Downloads while Jellyfin
 reads the same data blocks from the library, without a copy. Hardlinks need
 Downloads and the library folders on the same filesystem. Every app runs as
 `PUID:PGID` (1000:1000 by default), and those directories plus each app's
-`/DATA/AppData` directory must be owned by those IDs. Seerr and HolyArrs start
-directly as that user with every capability dropped, so they cannot fix
-ownership themselves. Sonarr, Radarr, Bazarr, and HolyArrs can write anywhere
-in `/DATA/Media`, including the Documents and Scans folders of other apps;
-qBittorrent sees only Downloads.
+`/DATA/AppData` directory must be owned by those IDs. Seerr starts directly as
+that user with every capability dropped, so it cannot fix ownership itself.
+HolyArrs starts as root with only `CHOWN`, `DAC_OVERRIDE`, `SETGID`, and
+`SETUID`, gives its own `/config` to `PUID:PGID`, then switches to that user
+for good and refuses to keep running as root. Sonarr, Radarr, Bazarr, and
+HolyArrs can write anywhere in `/DATA/Media`, including the Documents and
+Scans folders of other apps; qBittorrent sees only Downloads.
 
 qBittorrent shares the network namespace of a Gluetun container
 (`network_mode: service:gluetun`), so it has no interface besides the VPN
@@ -465,8 +467,11 @@ SSL. Each app's ZimaOS tile opens its web interface.
   the HolyArrs Source, or remove the proxy from that indexer or Source to test
   it directly. In HolyArrs, an error that the proxy is on the local network
   means Proxy may be on the local network is off.
-- HolyArrs or Seerr keeps restarting right after install: its config folder
-  is not owned by `PUID:PGID`, and neither app can fix that itself.
+- Seerr keeps restarting right after install: its config folder is not owned
+  by `PUID:PGID`, and Seerr cannot fix that itself.
+- HolyArrs logs that it could not switch to `PUID:PGID`: its four
+  capabilities were removed. Reinstall it from the store, or add back
+  `CHOWN`, `DAC_OVERRIDE`, `SETGID`, and `SETUID`.
 
 ## Build
 
