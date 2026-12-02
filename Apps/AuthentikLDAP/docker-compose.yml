@@ -1,0 +1,89 @@
+name: thundersquared-authentik-ldap
+services:
+  authentik-ldap:
+    # renovate: datasource=docker depName=ghcr.io/goauthentik/ldap
+    image: ghcr.io/goauthentik/ldap:2026.8.7@sha256:b0400c194cd8f4b7b98b2685926cd7c5d79c036d2ca2d6ec61fff3138c90096e
+    environment:
+      AUTHENTIK_HOST: ""
+      AUTHENTIK_INSECURE: "false"
+      AUTHENTIK_TOKEN: ""
+    ports:
+      - target: 3389
+        published: "389"
+        protocol: tcp
+      - target: 6636
+        published: "636"
+        protocol: tcp
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    network_mode: bridge
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    x-casaos:
+      envs:
+        - container: AUTHENTIK_HOST
+          description:
+            en_US: Address the outpost uses to reach the authentik server, such as https://authentik.example.com. Required. Use http://host.docker.internal:PORT when authentik runs on this ZimaOS host.
+        - container: AUTHENTIK_INSECURE
+          description:
+            en_US: Set to true to accept a self-signed or otherwise untrusted certificate on AUTHENTIK_HOST.
+        - container: AUTHENTIK_TOKEN
+          description:
+            en_US: Outpost token from authentik, Applications, Outposts, View Deployment Info. Required; it lets the outpost read its providers.
+      ports:
+        - container: "3389"
+          description:
+            en_US: LDAP, published on host port 389. Binds and searches are checked against authentik users, groups, and flows.
+        - container: "6636"
+          description:
+            en_US: LDAPS, published on host port 636, with the certificate chosen in the authentik LDAP provider.
+
+x-casaos:
+  id: com.thundersquared.authentik-ldap
+  main: authentik-ldap
+  icon: https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/authentik.svg
+  title:
+    en_US: authentik LDAP Outpost
+  tagline:
+    en_US: Sign in to LDAP-only apps with authentik accounts
+  description:
+    en_US: >-
+      The authentik LDAP outpost serves the LDAP providers of an existing
+      authentik server, so apps that only speak LDAP, such as NAS shares,
+      Jellyfin's LDAP plugin, or network gear, check passwords and group
+      membership against authentik. Binds run the provider's authentication
+      flow. It reads its
+      configuration from authentik with the outpost token and keeps no
+      state. It runs in bridge mode as the image's unprivileged user with a
+      read-only filesystem and every Linux capability dropped, publishing
+      LDAP on TCP 389 and LDAPS on TCP 636. This app does not include the
+      authentik server.
+  tips:
+    before_install:
+      en_US: >-
+        In authentik, create an LDAP provider with a service account allowed
+        to search, then open Applications, Outposts, create an outpost of
+        type LDAP with that provider and integration set to none, open View
+        Deployment Info, and copy the token into AUTHENTIK_TOKEN and the
+        server address into AUTHENTIK_HOST. Keep the outpost on the same
+        authentik version as the server; update both together. Plain LDAP on
+        389 sends passwords unencrypted, so keep it on a trusted LAN and
+        prefer LDAPS on 636 once the provider has a certificate.
+  author: thundersquared
+  developer: Authentik Security
+  category: Networking
+  architectures:
+    - amd64
+    - arm64
+  version: "2026.8.7"
+  update_at: "2026-12-02"
+  release_notes:
+    en_US: Pinned ghcr.io/goauthentik/ldap:2026.8.7 at sha256:b0400c194cd8.
+  website: https://goauthentik.io/
+  repo: https://github.com/goauthentik/authentik
+  support: https://github.com/goauthentik/authentik/issues
+  docs: https://docs.goauthentik.io/add-secure-apps/providers/ldap/

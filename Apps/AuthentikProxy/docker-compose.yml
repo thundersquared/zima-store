@@ -1,0 +1,93 @@
+name: thundersquared-authentik-proxy
+services:
+  authentik-proxy:
+    # renovate: datasource=docker depName=ghcr.io/goauthentik/proxy
+    image: ghcr.io/goauthentik/proxy:2026.8.7@sha256:fb5173f4f41add451f20b65490248ddaebea70ff0b552ec7b2520ebfdaf61d36
+    environment:
+      AUTHENTIK_HOST: ""
+      AUTHENTIK_INSECURE: "false"
+      AUTHENTIK_TOKEN: ""
+      AUTHENTIK_HOST_BROWSER: ""
+    ports:
+      - target: 9000
+        published: "9000"
+        protocol: tcp
+      - target: 9443
+        published: "9443"
+        protocol: tcp
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    network_mode: bridge
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    x-casaos:
+      envs:
+        - container: AUTHENTIK_HOST
+          description:
+            en_US: Address the outpost uses to reach the authentik server, such as https://authentik.example.com. Required. Use http://host.docker.internal:PORT when authentik runs on this ZimaOS host.
+        - container: AUTHENTIK_INSECURE
+          description:
+            en_US: Set to true to accept a self-signed or otherwise untrusted certificate on AUTHENTIK_HOST.
+        - container: AUTHENTIK_TOKEN
+          description:
+            en_US: Outpost token from authentik, Applications, Outposts, View Deployment Info. Required; it lets the outpost read its providers.
+        - container: AUTHENTIK_HOST_BROWSER
+          description:
+            en_US: Public authentik address browsers are sent to for sign-in, when it differs from AUTHENTIK_HOST. Leave empty to use AUTHENTIK_HOST.
+      ports:
+        - container: "9000"
+          description:
+            en_US: HTTP listener for the proxied applications and the forward-auth endpoint used by a reverse proxy.
+        - container: "9443"
+          description:
+            en_US: HTTPS listener for the proxied applications, with the certificate chosen in each authentik provider.
+
+x-casaos:
+  id: com.thundersquared.authentik-proxy
+  main: authentik-proxy
+  icon: https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/authentik.svg
+  title:
+    en_US: authentik Proxy Outpost
+  tagline:
+    en_US: Put authentik sign-in in front of apps that have none
+  description:
+    en_US: >-
+      The authentik proxy outpost serves the Proxy providers of an existing
+      authentik server. It either proxies an application itself, letting
+      only signed-in users through, or answers forward-auth checks from a
+      reverse proxy such as Traefik, Caddy, or nginx. It reads its
+      configuration from authentik with the outpost token and keeps no
+      state. It runs in bridge mode as the image's unprivileged user with a
+      read-only filesystem and every Linux capability dropped, listening on
+      TCP 9000 (HTTP) and 9443 (HTTPS). host.docker.internal resolves to the
+      ZimaOS host, so apps published there are reached by their host port.
+      This app does not include the authentik server.
+  tips:
+    before_install:
+      en_US: >-
+        In authentik, open Applications, Outposts, create an outpost of type
+        Proxy with your Proxy providers and integration set to none, then
+        open View Deployment Info and copy the token into AUTHENTIK_TOKEN and
+        the server address into AUTHENTIK_HOST. Keep the outpost on the same
+        authentik version as the server; update both together. authentik
+        servers publish 9000 and 9443 by default too, so change the published
+        ports here when authentik runs on this host. Point upstream URLs at
+        http://host.docker.internal:PORT for apps on this host.
+  author: thundersquared
+  developer: Authentik Security
+  category: Networking
+  architectures:
+    - amd64
+    - arm64
+  version: "2026.8.7"
+  update_at: "2026-12-02"
+  release_notes:
+    en_US: Pinned ghcr.io/goauthentik/proxy:2026.8.7 at sha256:fb5173f4f41a.
+  website: https://goauthentik.io/
+  repo: https://github.com/goauthentik/authentik
+  support: https://github.com/goauthentik/authentik/issues
+  docs: https://docs.goauthentik.io/add-secure-apps/providers/proxy/
