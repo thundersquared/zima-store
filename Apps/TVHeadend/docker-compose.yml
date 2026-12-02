@@ -4,8 +4,8 @@ services:
     # renovate: datasource=docker depName=lscr.io/linuxserver/tvheadend
     image: lscr.io/linuxserver/tvheadend:latest@sha256:989fd717b2b143b8861ab60c31053c1d3542368532af1d429e996fa61e4fc04b
     environment:
-      PUID: $PUID
-      PGID: $PGID
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
       TZ: $TZ
       RUN_OPTS: --nosatip
     ports:

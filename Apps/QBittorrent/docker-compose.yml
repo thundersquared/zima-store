@@ -107,8 +107,8 @@ services:
     # renovate: datasource=docker depName=lscr.io/linuxserver/qbittorrent
     image: lscr.io/linuxserver/qbittorrent:5.3.1@sha256:bed7ec2b4268d7a904c864440a78c18ecc53e6b7e054413e9d1c99afb8c7f163
     environment:
-      PUID: $PUID
-      PGID: $PGID
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
       TZ: $TZ
       WEBUI_PORT: "8090"
     volumes:

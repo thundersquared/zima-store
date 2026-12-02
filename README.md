@@ -78,6 +78,15 @@ devices, Scrutiny disk devices, and the scanservjs USB bus. Host networking is u
 documented discovery or VPN exceptions. WAN exposure remains an
 opt-in edit documented in the app metadata.
 
+Apps that run as a configurable user read `${PUID:-1000}` and `${PGID:-1000}`.
+ZimaOS fills `PUID` and `PGID` on some installs and leaves them empty on
+others. An empty value made LinuxServer images fall back to their built-in
+user 911, which cannot write folders owned by 1000, and turned `user:` into
+root. The default keeps every app on 1000:1000 unless ZimaOS or the app
+settings provide another ID. Apps installed before this default keep their
+stored definition until they are updated or reinstalled; until then, set
+`PUID` and `PGID` to `1000` in their settings.
+
 ## Security Boundary
 
 Definitions assume a trusted LAN. Do not expose app ports directly to the
@@ -492,8 +501,11 @@ SSL. Each app's ZimaOS tile opens its web interface.
 - Sonarr, Radarr, or HolyArrs cannot reach qBittorrent: check that the gluetun
   container is healthy. If gluetun was recreated alone, restart the whole
   qBittorrent VPN app.
-- Imports fail with permission errors: the folders from common step 1 are not
-  owned by `PUID:PGID`.
+- Imports or downloads fail with "Permission denied": run
+  `docker exec -u abc thundersquared-qbittorrent-qbittorrent-1 id` (or the
+  same for Sonarr, Radarr, or Prowlarr). `uid=911` means the app got an empty
+  `PUID`; set `PUID` and `PGID` to `1000` and restart it. Otherwise the folders
+  from common step 1 are not owned by `PUID:PGID`.
 - Imports are copies, and disk use doubles: Downloads and the library are on
   different disks, or hardlinks are off in Sonarr or Radarr.
 - Searches fail only through the proxy: check the proxy login in Prowlarr or

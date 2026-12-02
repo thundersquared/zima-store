@@ -4,8 +4,8 @@ services:
     # renovate: datasource=docker depName=lscr.io/linuxserver/bazarr
     image: lscr.io/linuxserver/bazarr:1.6.2@sha256:b3db4247d3afa0c68bc5aa311bedd67b1caf4b3eabc3a85577682970435d5013
     environment:
-      PUID: $PUID
-      PGID: $PGID
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
       TZ: $TZ
     ports:
       - target: 6767
