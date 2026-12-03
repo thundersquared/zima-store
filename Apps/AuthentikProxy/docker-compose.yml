@@ -83,10 +83,10 @@ x-casaos:
   architectures:
     - amd64
     - arm64
-  version: "2026.8.7"
-  update_at: "2026-12-02"
+  version: "2026.11.0"
+  update_at: "2026-12-03"
   release_notes:
-    en_US: Pinned ghcr.io/goauthentik/proxy:2026.8.7 at sha256:fb5173f4f41a.
+    en_US: Pinned ghcr.io/goauthentik/proxy:2026.11.0 at sha256:4d698efc87bc.
   website: https://goauthentik.io/
   repo: https://github.com/goauthentik/authentik
   support: https://github.com/goauthentik/authentik/issues

@@ -79,10 +79,10 @@ x-casaos:
   architectures:
     - amd64
     - arm64
-  version: "2026.8.7"
-  update_at: "2026-12-02"
+  version: "2026.11.0"
+  update_at: "2026-12-03"
   release_notes:
-    en_US: Pinned ghcr.io/goauthentik/ldap:2026.8.7 at sha256:b0400c194cd8.
+    en_US: Pinned ghcr.io/goauthentik/ldap:2026.11.0 at sha256:b2232eb6ab89.
   website: https://goauthentik.io/
   repo: https://github.com/goauthentik/authentik
   support: https://github.com/goauthentik/authentik/issues
