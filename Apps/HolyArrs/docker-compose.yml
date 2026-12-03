@@ -119,10 +119,10 @@ x-casaos:
   architectures:
     - amd64
     - arm64
-  version: "1.3.17"
-  update_at: "2026-12-02"
+  version: "1.3.18"
+  update_at: "2026-12-03"
   release_notes:
-    en_US: Pinned holyarrs/holyarrs:1.3.17 at sha256:a2242edc1be3.
+    en_US: Pinned holyarrs/holyarrs:1.3.18 at sha256:8fd812403d59.
   website: https://holyarrs.com/
   repo: https://github.com/HolyArrs/HolyArrs
   support: https://github.com/HolyArrs/HolyArrs/issues
