@@ -82,10 +82,10 @@ x-casaos:
   architectures:
     - amd64
     - arm64
-  version: "4.2.14"
-  update_at: '2026-12-01'
+  version: "4.2.15"
+  update_at: '2026-12-06'
   release_notes:
-    en_US: Pinned dockurr/proxmox-backup:4.2.14 at sha256:fad1684971be.
+    en_US: Pinned dockurr/proxmox-backup:4.2.15 at sha256:50252f1d7f93.
   website: https://www.proxmox.com/en/products/proxmox-backup-server/overview
   repo: https://github.com/dockur/proxmox-backup
   support: https://github.com/dockur/proxmox-backup/issues

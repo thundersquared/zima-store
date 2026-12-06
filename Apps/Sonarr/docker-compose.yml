@@ -96,9 +96,9 @@ x-casaos:
     - amd64
     - arm64
   version: "4.0.20"
-  update_at: "2026-11-30"
+  update_at: "2026-12-06"
   release_notes:
-    en_US: Pinned lscr.io/linuxserver/sonarr:4.0.20 at sha256:5c943771636f.
+    en_US: Pinned lscr.io/linuxserver/sonarr:4.0.20 at sha256:8f4571cb63ab.
   website: https://sonarr.tv/
   repo: https://github.com/linuxserver/docker-sonarr
   support: https://discourse.linuxserver.io/

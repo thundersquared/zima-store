@@ -45,10 +45,10 @@ x-casaos:
   architectures:
     - amd64
     - arm64
-  version: "2026.11.2"
-  update_at: "2026-12-01"
+  version: "2026.12.0"
+  update_at: "2026-12-06"
   release_notes:
-    en_US: Pinned cloudflare/cloudflared:2026.11.2 at sha256:55c7e3e8d89d.
+    en_US: Pinned cloudflare/cloudflared:2026.12.0 at sha256:cfe98613e211.
   website: https://www.cloudflare.com/products/tunnel/
   repo: https://github.com/cloudflare/cloudflared
   support: https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/

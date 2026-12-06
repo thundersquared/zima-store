@@ -69,10 +69,10 @@ x-casaos:
     - amd64
     - arm64
   version_prefix: "v"
-  version: "1.106.3"
-  update_at: "2026-12-03"
+  version: "1.106.4"
+  update_at: "2026-12-06"
   release_notes:
-    en_US: Pinned ghcr.io/tailscale/tailscale:v1.106.3 at sha256:c5566a976f36.
+    en_US: Pinned ghcr.io/tailscale/tailscale:v1.106.4 at sha256:f35eb2bb8142.
   website: https://tailscale.com/
   repo: https://github.com/tailscale/tailscale
   support: https://tailscale.com/kb/
