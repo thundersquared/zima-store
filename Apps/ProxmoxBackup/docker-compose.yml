@@ -2,7 +2,7 @@ name: thundersquared-proxmox-backup
 services:
   proxmox-backup:
     # renovate: datasource=docker depName=dockurr/proxmox-backup
-    image: dockurr/proxmox-backup:4.2.14@sha256:fad1684971be96ba1600bf07e776a670ae80a76b2c99a6d396c167bb4de2444d
+    image: dockurr/proxmox-backup:4.2.15@sha256:50252f1d7f93d53026e3b3ed05e76f24a83b655afb97e66533d12c8536d66a43
     hostname: pbs
     environment:
       TZ: $TZ
