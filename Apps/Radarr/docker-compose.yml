@@ -96,9 +96,9 @@ x-casaos:
     - amd64
     - arm64
   version: "7.0.3"
-  update_at: "2026-11-30"
+  update_at: "2026-12-10"
   release_notes:
-    en_US: Pinned lscr.io/linuxserver/radarr:7.0.3 at sha256:77dff080a459.
+    en_US: Pinned lscr.io/linuxserver/radarr:7.0.3 at sha256:aadd795db4c3.
   website: https://radarr.video/
   repo: https://github.com/linuxserver/docker-radarr
   support: https://discourse.linuxserver.io/

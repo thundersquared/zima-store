@@ -213,9 +213,9 @@ x-casaos:
     - amd64
     - arm64
   version: "5.3.1"
-  update_at: "2026-11-30"
+  update_at: "2026-12-10"
   release_notes:
-    en_US: Pinned lscr.io/linuxserver/qbittorrent:5.3.1 at sha256:bed7ec2b4268.
+    en_US: Pinned lscr.io/linuxserver/qbittorrent:5.3.1 at sha256:d8a89f6696f8.
   website: https://www.qbittorrent.org/
   repo: https://github.com/linuxserver/docker-qbittorrent
   support: https://discourse.linuxserver.io/
