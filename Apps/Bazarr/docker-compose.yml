@@ -90,9 +90,9 @@ x-casaos:
     - amd64
     - arm64
   version: "1.6.2"
-  update_at: "2026-12-02"
+  update_at: "2026-12-10"
   release_notes:
-    en_US: Pinned lscr.io/linuxserver/bazarr:1.6.2 at sha256:77e30b8d0b2c.
+    en_US: Pinned lscr.io/linuxserver/bazarr:1.6.2 at sha256:0cefde35456b.
   website: https://www.bazarr.media/
   repo: https://github.com/linuxserver/docker-bazarr
   support: https://discourse.linuxserver.io/

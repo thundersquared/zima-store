@@ -102,7 +102,7 @@ x-casaos:
   version: "2026.12.1"
   update_at: "2026-12-10"
   release_notes:
-    en_US: Pinned lscr.io/linuxserver/homeassistant:2026.12.1 at sha256:f73c7e816729.
+    en_US: Pinned lscr.io/linuxserver/homeassistant:2026.12.1 at sha256:2e6c9d063879.
   website: https://www.home-assistant.io/
   repo: https://github.com/linuxserver/docker-homeassistant
   support: https://discourse.linuxserver.io/
