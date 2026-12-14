@@ -105,7 +105,7 @@ services:
 
   qbittorrent:
     # renovate: datasource=docker depName=lscr.io/linuxserver/qbittorrent
-    image: lscr.io/linuxserver/qbittorrent:5.3.1@sha256:d8a89f6696f87d5c8490cdea6c18ce997841dd86444920c17989eb4faddd345a
+    image: lscr.io/linuxserver/qbittorrent:5.3.1@sha256:28815c59056685ecaa8a5daa56c632912093f834268f29763bb51c48600167fc
     environment:
       PUID: ${PUID:-1000}
       PGID: ${PGID:-1000}
