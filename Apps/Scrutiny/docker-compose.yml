@@ -113,10 +113,10 @@ x-casaos:
     - arm64
   version_prefix: "v"
   version_suffix: "-omnibus"
-  version: "0.10.0"
-  update_at: '2026-11-13'
+  version: "0.11.0"
+  update_at: '2026-12-25'
   release_notes:
-    en_US: Pinned ghcr.io/analogj/scrutiny:v0.10.0-omnibus at sha256:90062edac57a.
+    en_US: Pinned ghcr.io/analogj/scrutiny:v0.11.0-omnibus at sha256:076dcf959cc4.
   website: https://github.com/AnalogJ/scrutiny
   repo: https://github.com/AnalogJ/scrutiny
   support: https://github.com/AnalogJ/scrutiny/issues

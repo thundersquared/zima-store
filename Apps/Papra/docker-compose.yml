@@ -130,10 +130,10 @@ x-casaos:
     - amd64
     - arm64
   version_suffix: "-rootless"
-  version: "26.7.1"
-  update_at: '2026-10-22'
+  version: "26.8.0"
+  update_at: '2026-12-25'
   release_notes:
-    en_US: Pinned ghcr.io/papra-hq/papra:26.7.1-rootless at sha256:d1f596a35332.
+    en_US: Pinned ghcr.io/papra-hq/papra:26.8.0-rootless at sha256:05f71d94948f.
   website: https://papra.app/
   repo: https://github.com/papra-hq/papra
   support: https://github.com/papra-hq/papra/issues
