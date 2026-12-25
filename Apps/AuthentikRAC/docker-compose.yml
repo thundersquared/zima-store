@@ -2,7 +2,7 @@ name: thundersquared-authentik-rac
 services:
   authentik-rac:
     # renovate: datasource=docker depName=ghcr.io/goauthentik/rac
-    image: ghcr.io/goauthentik/rac:2026.11.0@sha256:3688d2c1390260020c657eaa2ff24e57b1ecab0619782651899872c764521535
+    image: ghcr.io/goauthentik/rac:2026.11.1@sha256:eb575fc64f27ae830cf5ce03c63e6b5ad7f1517bffaf2765546585731e2a10ca
     environment:
       AUTHENTIK_HOST: ""
       AUTHENTIK_INSECURE: "false"
