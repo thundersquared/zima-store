@@ -88,9 +88,10 @@ x-casaos:
   # The image publishes only a moving main tag, so the store assigns a counter
   # version here. Each digest change bumps the patch component, which is the
   # only update signal the ZimaOS client can compare.
-  version: "1.0.0"
+  version: "1.0.1"
+  update_at: '2026-12-28'
   release_notes:
-    en_US: Pinned ghcr.io/thundersquared/cups-pantum:main at sha256:ed7d19e21a3d.
+    en_US: Pinned ghcr.io/thundersquared/cups-pantum:main at sha256:cab45e224cad.
   website: https://openprinting.github.io/cups/
   repo: https://github.com/thundersquared/cups-pantum
   support: https://github.com/thundersquared/cups-pantum/issues
