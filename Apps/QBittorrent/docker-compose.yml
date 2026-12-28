@@ -38,6 +38,7 @@ services:
       - NET_RAW
       - CHOWN
       - DAC_OVERRIDE
+      - FOWNER
       - SETUID
     cap_drop:
       - ALL
@@ -122,6 +123,7 @@ services:
     depends_on:
       gluetun:
         condition: service_healthy
+        restart: true
     restart: unless-stopped
     cap_add:
       - CHOWN
@@ -179,8 +181,9 @@ x-casaos:
       site blocks. Downloads land in /DATA/Media/Downloads, the path Sonarr
       and Radarr expect, so they can hardlink finished files into the Jellyfin
       library. Gluetun keeps NET_ADMIN and /dev/net/tun to build the tunnel
-      and firewall, NET_RAW for health checks, and CHOWN, DAC_OVERRIDE, and
-      SETUID for its OpenVPN mode.
+      and firewall, NET_RAW for health checks, CHOWN, DAC_OVERRIDE, and
+      SETUID for its OpenVPN mode, and FOWNER to rewrite its public IP and
+      forwarded port files after a VPN reconnect.
   tips:
     before_install:
       en_US: >-
@@ -204,8 +207,8 @@ x-casaos:
         8888. Without VPN port forwarding, peers cannot connect in, so
         downloads work but seeding is slower; with it, put the forwarded port
         in FIREWALL_VPN_INPUT_PORTS and in qBittorrent's listening port. If
-        the gluetun container is recreated, restart the whole app so
-        qBittorrent joins the new network.
+        the gluetun container is recreated outside the app, restart the whole
+        app so qBittorrent joins the new network.
   author: thundersquared
   developer: qBittorrent and Gluetun
   category: Media
