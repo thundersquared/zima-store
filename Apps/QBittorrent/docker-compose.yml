@@ -38,6 +38,7 @@ services:
       - NET_RAW
       - CHOWN
       - DAC_OVERRIDE
+      - FOWNER
       - SETUID
     cap_drop:
       - ALL
@@ -122,11 +123,30 @@ services:
     depends_on:
       gluetun:
         condition: service_healthy
+        restart: true
+    # Any HTTP answer from Gluetun's health server means qBittorrent still
+    # shares its live network. After three missed checks in a row, stop the
+    # container through s6, so the restart policy rejoins it to Gluetun's
+    # current network.
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          if curl -s -o /dev/null --max-time 10 http://127.0.0.1:9999; then
+          rm -f /tmp/netcheck-fails; exit 0; fi;
+          n=$$(( $$(cat /tmp/netcheck-fails 2>/dev/null || echo 0) + 1 ));
+          echo $$n > /tmp/netcheck-fails;
+          if [ $$n -ge 3 ]; then rm -f /tmp/netcheck-fails; /run/s6/basedir/bin/poweroff; fi;
+          exit 1
+      interval: 5m
+      timeout: 20s
+      start_period: 1m
     restart: unless-stopped
     cap_add:
       - CHOWN
       - DAC_OVERRIDE
       - FOWNER
+      - KILL
       - SETGID
       - SETUID
     cap_drop:
@@ -179,8 +199,9 @@ x-casaos:
       site blocks. Downloads land in /DATA/Media/Downloads, the path Sonarr
       and Radarr expect, so they can hardlink finished files into the Jellyfin
       library. Gluetun keeps NET_ADMIN and /dev/net/tun to build the tunnel
-      and firewall, NET_RAW for health checks, and CHOWN, DAC_OVERRIDE, and
-      SETUID for its OpenVPN mode.
+      and firewall, NET_RAW for health checks, CHOWN, DAC_OVERRIDE, and
+      SETUID for its OpenVPN mode, and FOWNER to rewrite its public IP and
+      forwarded port files after a VPN reconnect.
   tips:
     before_install:
       en_US: >-
@@ -204,8 +225,9 @@ x-casaos:
         8888. Without VPN port forwarding, peers cannot connect in, so
         downloads work but seeding is slower; with it, put the forwarded port
         in FIREWALL_VPN_INPUT_PORTS and in qBittorrent's listening port. If
-        the gluetun container is recreated, restart the whole app so
-        qBittorrent joins the new network.
+        the gluetun container restarts on its own, qBittorrent notices within
+        15 minutes and restarts itself onto the new network; if gluetun is
+        recreated outside the app, restart the whole app.
   author: thundersquared
   developer: qBittorrent and Gluetun
   category: Media
