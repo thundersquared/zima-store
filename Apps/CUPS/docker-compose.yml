@@ -2,7 +2,7 @@ name: thundersquared-cups
 services:
   cups:
     # renovate: datasource=docker depName=ghcr.io/thundersquared/cups-pantum
-    image: ghcr.io/thundersquared/cups-pantum:main@sha256:cab45e224cadb51e4693685c8687ffb0d446e1e762f64c51cf14b1c959edc13b
+    image: ghcr.io/thundersquared/cups-pantum:main@sha256:94c110cd5b47c239ab82e98a1abc9824d77cf09fcc349098625f9a7d53bdc415
     environment:
       TZ: $TZ
       ADMIN_PASSWORD: ""
