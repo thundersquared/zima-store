@@ -2,7 +2,7 @@ name: thundersquared-holyarrs
 services:
   holyarrs:
     # renovate: datasource=docker depName=holyarrs/holyarrs
-    image: holyarrs/holyarrs:1.4.20@sha256:6717a5ef3bfb69a9f8f5ad39eac4043d8a5b1f84bae919f7c2a61070aaf7312e
+    image: holyarrs/holyarrs:1.4.26@sha256:0d152e4d263ed1edb9c004fd624350f0e565ad609a4988c7554fa89e98ccffb0
     environment:
       PUID: ${PUID:-1000}
       PGID: ${PGID:-1000}
