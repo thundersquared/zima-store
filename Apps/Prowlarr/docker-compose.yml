@@ -93,9 +93,9 @@ x-casaos:
     - amd64
     - arm64
   version: "3.2.1"
-  update_at: "2026-12-25"
+  update_at: "2027-01-01"
   release_notes:
-    en_US: Pinned lscr.io/linuxserver/prowlarr:3.2.1 at sha256:e89b1e7cabe9.
+    en_US: Pinned lscr.io/linuxserver/prowlarr:3.2.1 at sha256:1e7ebf860496.
   website: https://prowlarr.com/
   repo: https://github.com/linuxserver/docker-prowlarr
   support: https://discourse.linuxserver.io/
