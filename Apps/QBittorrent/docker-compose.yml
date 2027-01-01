@@ -1,5 +1,44 @@
 name: thundersquared-qbittorrent
 services:
+  # Refreshes the provider's server list once, before Gluetun starts, because
+  # the list built into the image can be years old and name servers that are
+  # gone. It always exits 0: when the update fails, Gluetun starts with the
+  # list it already has.
+  gluetun-servers:
+    # renovate: datasource=docker depName=qmcgaw/gluetun
+    image: qmcgaw/gluetun:v3.41.4@sha256:b395fc6795b153dbbbee49e30a44b3684dc111e924d4ccdf0b48d9c42a40a3f6
+    entrypoint: ["/bin/sh", "-ec"]
+    # Keep the script as the sole command element and free of shell variables;
+    # CasaOS splits multiline scalars and interpolates variables.
+    command:
+      - |
+        printenv VPN_SERVICE_PROVIDER | tr 'A-Z' 'a-z' |
+          xargs -r -I '{}' timeout 120 /gluetun-entrypoint update -enduser -providers '{}' ||
+          echo 'Server list not updated. Gluetun starts with the list it already has.'
+    environment:
+      VPN_SERVICE_PROVIDER: ""
+    volumes:
+      - type: bind
+        source: /DATA/AppData/gluetun
+        target: /gluetun
+    network_mode: bridge
+    restart: "no"
+    cap_add:
+      - DAC_OVERRIDE
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    x-casaos:
+      envs:
+        - container: VPN_SERVICE_PROVIDER
+          description:
+            en_US: Same value as VPN_SERVICE_PROVIDER on the gluetun service. Its server list is refreshed each time the app starts. Empty skips the refresh.
+      volumes:
+        - container: /gluetun
+          description:
+            en_US: Gluetun state, where the refreshed server list is written. Stored at /DATA/AppData/gluetun on the host.
+
   gluetun:
     # renovate: datasource=docker depName=qmcgaw/gluetun
     image: qmcgaw/gluetun:v3.41.4@sha256:b395fc6795b153dbbbee49e30a44b3684dc111e924d4ccdf0b48d9c42a40a3f6
@@ -12,9 +51,13 @@ services:
       WIREGUARD_PRESHARED_KEY: ""
       OPENVPN_USER: ""
       OPENVPN_PASSWORD: ""
+      OPENVPN_PROTOCOL: udp
+      OPENVPN_ENDPOINT_PORT: ""
       SERVER_COUNTRIES: ""
       SERVER_REGIONS: ""
       FIREWALL_VPN_INPUT_PORTS: ""
+      FIREWALL_OUTBOUND_SUBNETS: ""
+      UPDATER_PERIOD: 24h
       HTTPPROXY: "on"
       HTTPPROXY_USER: ""
       HTTPPROXY_PASSWORD: ""
@@ -29,6 +72,9 @@ services:
       - type: bind
         source: /DATA/AppData/gluetun
         target: /gluetun
+    depends_on:
+      gluetun-servers:
+        condition: service_completed_successfully
     devices:
       - /dev/net/tun:/dev/net/tun
     network_mode: bridge
@@ -70,6 +116,12 @@ services:
         - container: OPENVPN_PASSWORD
           description:
             en_US: OpenVPN only. OpenVPN or service password matching OPENVPN_USER.
+        - container: OPENVPN_PROTOCOL
+          description:
+            en_US: OpenVPN only. udp (default, faster) or tcp, for networks that block UDP.
+        - container: OPENVPN_ENDPOINT_PORT
+          description:
+            en_US: OpenVPN only. Optional server port, from the ports your provider offers. Empty uses Gluetun's default for the provider. For Windscribe over tcp, use 1194.
         - container: SERVER_COUNTRIES
           description:
             en_US: Optional comma-separated server countries, for example Netherlands,Switzerland. Empty lets Gluetun pick any server of your provider.
@@ -79,6 +131,12 @@ services:
         - container: FIREWALL_VPN_INPUT_PORTS
           description:
             en_US: Optional port your provider forwards to you, for providers with manual port forwarding. Set the same port as the qBittorrent listening port. Empty keeps every inbound VPN port closed.
+        - container: FIREWALL_OUTBOUND_SUBNETS
+          description:
+            en_US: Optional comma-separated LAN subnets that Gluetun and qBittorrent may reach outside the VPN, for example 192.168.1.0/24. Including your router lets DNS lookups for local names reach it. Empty blocks everything outside the tunnel.
+        - container: UPDATER_PERIOD
+          description:
+            en_US: How often a running Gluetun refreshes the provider's server list through the VPN. 0 turns it off; the refresh at app start still runs.
         - container: HTTPPROXY
           description:
             en_US: Runs an HTTP proxy on port 8888 that sends traffic through the VPN, so Prowlarr can reach indexers through the VPN. Set to off to disable it.
@@ -196,7 +254,8 @@ x-casaos:
       down, so nothing leaks over the ISP connection. The web interface is on
       host port 8090. Gluetun also runs an HTTP proxy on port 8888 so
       Prowlarr can reach indexers through the VPN, which bypasses ISP DNS and
-      site blocks. Downloads land in /DATA/Media/Downloads, the path Sonarr
+      site blocks. Before Gluetun starts, the one-time gluetun-servers
+      container refreshes the provider's server list. Downloads land in /DATA/Media/Downloads, the path Sonarr
       and Radarr expect, so they can hardlink finished files into the Jellyfin
       library. Gluetun keeps NET_ADMIN and /dev/net/tun to build the tunnel
       and firewall, NET_RAW for health checks, CHOWN, DAC_OVERRIDE, and
@@ -205,7 +264,8 @@ x-casaos:
   tips:
     before_install:
       en_US: >-
-        Set VPN_SERVICE_PROVIDER to your provider and follow its page in the
+        Set VPN_SERVICE_PROVIDER to your provider, with the same value on the
+        gluetun and gluetun-servers services, and follow its page in the
         Gluetun wiki (linked under docs) for the values it needs. For
         WireGuard, copy PrivateKey, Address, and, when present, PresharedKey
         from a config your provider generates into WIREGUARD_PRIVATE_KEY,
